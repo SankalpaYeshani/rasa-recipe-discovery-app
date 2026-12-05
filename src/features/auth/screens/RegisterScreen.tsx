@@ -1,5 +1,4 @@
-
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -10,19 +9,22 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
-} from 'react-native';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { RootStackParamList } from '../../../navigation/types';
+} from "react-native";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { RootStackParamList } from "../../../navigation/types";
+import { registerUser } from "../authApi";
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Register'>;
+type Props = NativeStackScreenProps<RootStackParamList, "Register">;
 
 export default function RegisterScreen({ navigation }: Props) {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -30,33 +32,33 @@ export default function RegisterScreen({ navigation }: Props) {
     const newErrors: Record<string, string> = {};
 
     if (!name.trim()) {
-      newErrors.name = 'Please enter your name.';
+      newErrors.name = "Please enter your name.";
     }
 
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!email.trim()) {
-      newErrors.email = 'Please enter your email.';
+      newErrors.email = "Please enter your email.";
     } else if (!emailPattern.test(email.trim())) {
-      newErrors.email = 'Please enter a valid email address.';
+      newErrors.email = "Please enter a valid email address.";
     }
 
     if (!username.trim()) {
-      newErrors.username = 'Please choose a username.';
+      newErrors.username = "Please choose a username.";
     } else if (username.trim().length < 3) {
-      newErrors.username = 'Username must contain at least 3 characters.';
+      newErrors.username = "Username must contain at least 3 characters.";
     }
 
     if (!password) {
-      newErrors.password = 'Please enter a password.';
+      newErrors.password = "Please enter a password.";
     } else if (password.length < 6) {
-      newErrors.password = 'Password must contain at least 6 characters.';
+      newErrors.password = "Password must contain at least 6 characters.";
     }
 
     if (!confirmPassword) {
-      newErrors.confirmPassword = 'Please confirm your password.';
+      newErrors.confirmPassword = "Please confirm your password.";
     } else if (password !== confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match.';
+      newErrors.confirmPassword = "Passwords do not match.";
     }
 
     setErrors(newErrors);
@@ -64,25 +66,53 @@ export default function RegisterScreen({ navigation }: Props) {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     if (!validateForm()) return;
 
-    Alert.alert(
-      'Validation successful',
-      'Your registration details look valid. Registration will be implemented in Issue #3.',
-      [
-        {
-          text: 'OK',
-          onPress: () => navigation.navigate('Login'),
-        },
-      ]
-    );
+    setApiError(null);
+    setIsLoading(true);
+
+    try {
+      // Convert the full name into first name and last name
+      const nameParts = name.trim().split(/\s+/);
+
+      const firstName = nameParts[0] ?? "";
+      const lastName = nameParts.slice(1).join(" ");
+
+      // Send registration details to DummyJSON
+      await registerUser({
+        firstName,
+        lastName,
+        email: email.trim(),
+        username: username.trim(),
+        password,
+      });
+
+      Alert.alert(
+        "Registration successful!",
+        "Your registration request was completed. You can now return to the Login screen.",
+        [
+          {
+            text: "OK",
+            onPress: () => navigation.navigate("Login"),
+          },
+        ],
+      );
+    } catch (error) {
+      if (error instanceof Error) {
+        setApiError(error.message);
+      } else {
+        setApiError("Registration failed. Please try again.");
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -150,7 +180,7 @@ export default function RegisterScreen({ navigation }: Props) {
             />
             <Pressable onPress={() => setShowPassword(!showPassword)}>
               <Text style={styles.showPassword}>
-                {showPassword ? 'Hide' : 'Show'}
+                {showPassword ? "Hide" : "Show"}
               </Text>
             </Pressable>
           </View>
@@ -160,10 +190,7 @@ export default function RegisterScreen({ navigation }: Props) {
 
           <Text style={styles.label}>Confirm password</Text>
           <TextInput
-            style={[
-              styles.input,
-              errors.confirmPassword && styles.inputError,
-            ]}
+            style={[styles.input, errors.confirmPassword && styles.inputError]}
             placeholder="Re-enter your password"
             placeholderTextColor="#A99B8D"
             value={confirmPassword}
@@ -175,13 +202,24 @@ export default function RegisterScreen({ navigation }: Props) {
             <Text style={styles.errorText}>{errors.confirmPassword}</Text>
           )}
 
-          <Pressable style={styles.registerButton} onPress={handleRegister}>
-            <Text style={styles.registerButtonText}>Create Account</Text>
+          {apiError && <Text style={styles.apiErrorText}>{apiError}</Text>}
+
+          <Pressable
+            style={[
+              styles.registerButton,
+              isLoading && styles.registerButtonDisabled,
+            ]}
+            onPress={handleRegister}
+            disabled={isLoading}
+          >
+            <Text style={styles.registerButtonText}>
+              {isLoading ? "Creating Account..." : "Create Account"}
+            </Text>
           </Pressable>
 
           <View style={styles.loginContainer}>
             <Text style={styles.loginText}>Already have an account? </Text>
-            <Pressable onPress={() => navigation.navigate('Login')}>
+            <Pressable onPress={() => navigation.navigate("Login")}>
               <Text style={styles.loginLink}>Sign In</Text>
             </Pressable>
           </View>
@@ -194,117 +232,127 @@ export default function RegisterScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF8EF',
+    backgroundColor: "#FFF8EF",
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'center',
+    justifyContent: "center",
     paddingHorizontal: 24,
     paddingVertical: 35,
   },
   brand: {
     fontSize: 42,
-    fontWeight: 'bold',
-    color: '#C65D35',
-    textAlign: 'center',
+    fontWeight: "bold",
+    color: "#C65D35",
+    textAlign: "center",
   },
   tagline: {
-    textAlign: 'center',
-    color: '#8C7768',
+    textAlign: "center",
+    color: "#8C7768",
     fontSize: 10,
     letterSpacing: 2,
     marginBottom: 24,
     marginTop: 4,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: 22,
     padding: 22,
     elevation: 3,
   },
   heading: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: '#38291F',
+    fontWeight: "bold",
+    color: "#38291F",
     marginBottom: 8,
   },
   description: {
-    color: '#8C7768',
+    color: "#8C7768",
     fontSize: 13,
     marginBottom: 22,
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
-    color: '#49372B',
+    fontWeight: "600",
+    color: "#49372B",
     marginBottom: 7,
   },
   input: {
     height: 49,
     borderWidth: 1,
-    borderColor: '#E8DCCF',
+    borderColor: "#E8DCCF",
     borderRadius: 11,
     paddingHorizontal: 13,
     fontSize: 14,
-    color: '#38291F',
-    backgroundColor: '#FFFCF8',
+    color: "#38291F",
+    backgroundColor: "#FFFCF8",
     marginBottom: 8,
   },
   passwordContainer: {
     height: 49,
     borderWidth: 1,
-    borderColor: '#E8DCCF',
+    borderColor: "#E8DCCF",
     borderRadius: 11,
     paddingHorizontal: 13,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFCF8',
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFCF8",
     marginBottom: 8,
   },
   passwordInput: {
     flex: 1,
     fontSize: 14,
-    color: '#38291F',
+    color: "#38291F",
   },
   showPassword: {
-    color: '#C65D35',
-    fontWeight: '600',
+    color: "#C65D35",
+    fontWeight: "600",
     padding: 6,
   },
   inputError: {
-    borderColor: '#D9534F',
+    borderColor: "#D9534F",
   },
   errorText: {
-    color: '#D9534F',
+    color: "#D9534F",
     fontSize: 11,
     marginBottom: 10,
   },
   registerButton: {
-    backgroundColor: '#C65D35',
+    backgroundColor: "#C65D35",
     height: 50,
     borderRadius: 11,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginTop: 14,
   },
   registerButtonText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 15,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   loginContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+    flexDirection: "row",
+    justifyContent: "center",
     marginTop: 22,
-    flexWrap: 'wrap',
+    flexWrap: "wrap",
   },
   loginText: {
-    color: '#8C7768',
+    color: "#8C7768",
     fontSize: 12,
   },
   loginLink: {
-    color: '#C65D35',
+    color: "#C65D35",
     fontSize: 12,
-    fontWeight: 'bold',
+    fontWeight: "bold",
+  },
+  apiErrorText: {
+    color: "#D9534F",
+    fontSize: 13,
+    marginTop: 8,
+    textAlign: "center",
+  },
+
+  registerButtonDisabled: {
+    opacity: 0.7,
   },
 });

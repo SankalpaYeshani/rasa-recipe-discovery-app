@@ -9,17 +9,24 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Alert,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/types';
 
+import { useAppDispatch } from '../../../store/hooks';
+import { loginUser } from '../authApi';
+import { setCredentials } from '../authSlice';
+
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
 export default function LoginScreen({ navigation }: Props) {
+  const dispatch = useAppDispatch();
+
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
 
   const [errors, setErrors] = useState<{
     username?: string;
@@ -47,13 +54,33 @@ export default function LoginScreen({ navigation }: Props) {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleLogin = () => {
+  // Login using the DummyJSON API
+  const handleLogin = async () => {
     if (!validateForm()) return;
 
-    Alert.alert(
-      'Validation successful',
-      'Your login details look valid. API authentication will be added in Issue #3.'
-    );
+    setApiError(null);
+    setIsLoading(true);
+
+    try {
+      const response = await loginUser({
+        username: username.trim(),
+        password: password,
+      });
+
+      // Save the returned access token in Redux
+      dispatch(setCredentials(response.accessToken));
+
+      // RootNavigator automatically displays Home
+      // when isAuthenticated becomes true.
+    } catch (error) {
+      if (error instanceof Error) {
+        setApiError(error.message);
+      } else {
+        setApiError('Login failed. Please try again.');
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -84,11 +111,14 @@ export default function LoginScreen({ navigation }: Props) {
             value={username}
             onChangeText={(value) => {
               setUsername(value);
+              setApiError(null);
               setErrors((prev) => ({ ...prev, username: undefined }));
             }}
             autoCapitalize="none"
             autoCorrect={false}
+            editable={!isLoading}
           />
+
           {errors.username && (
             <Text style={styles.errorText}>{errors.username}</Text>
           )}
@@ -107,10 +137,12 @@ export default function LoginScreen({ navigation }: Props) {
               value={password}
               onChangeText={(value) => {
                 setPassword(value);
+                setApiError(null);
                 setErrors((prev) => ({ ...prev, password: undefined }));
               }}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
+              editable={!isLoading}
             />
 
             <Pressable onPress={() => setShowPassword(!showPassword)}>
@@ -119,19 +151,36 @@ export default function LoginScreen({ navigation }: Props) {
               </Text>
             </Pressable>
           </View>
+
           {errors.password && (
             <Text style={styles.errorText}>{errors.password}</Text>
           )}
 
-          <Pressable style={styles.loginButton} onPress={handleLogin}>
-            <Text style={styles.loginButtonText}>Sign In</Text>
+          {apiError && (
+            <Text style={styles.apiErrorText}>{apiError}</Text>
+          )}
+
+          <Pressable
+            style={[
+              styles.loginButton,
+              isLoading && styles.loginButtonDisabled,
+            ]}
+            onPress={handleLogin}
+            disabled={isLoading}
+          >
+            <Text style={styles.loginButtonText}>
+              {isLoading ? 'Signing In...' : 'Sign In'}
+            </Text>
           </Pressable>
 
           <View style={styles.registerContainer}>
             <Text style={styles.registerText}>
               Don't have an account?{' '}
             </Text>
-            <Pressable onPress={() => navigation.navigate('Register')}>
+            <Pressable
+              onPress={() => navigation.navigate('Register')}
+              disabled={isLoading}
+            >
               <Text style={styles.registerLink}>Create one</Text>
             </Pressable>
           </View>
@@ -235,6 +284,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginBottom: 12,
   },
+  apiErrorText: {
+    color: '#D9534F',
+    fontSize: 13,
+    marginTop: 8,
+    textAlign: 'center',
+  },
   loginButton: {
     backgroundColor: '#C65D35',
     height: 52,
@@ -242,6 +297,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 18,
+  },
+  loginButtonDisabled: {
+    opacity: 0.7,
   },
   loginButtonText: {
     color: '#FFFFFF',
