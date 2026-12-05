@@ -1,8 +1,11 @@
 
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+
 import { useAppSelector } from '../store/hooks';
-import { RootStackParamList } from './types';
+import type { RootStackParamList } from './types';
+
 import LoginScreen from '../features/auth/screens/LoginScreen';
+import RegisterScreen from '../features/auth/screens/RegisterScreen';
 import HomeScreen from '../features/recipes/screens/HomeScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -13,19 +16,14 @@ export default function RootNavigator() {
   );
 
   return (
-    <Stack.Navigator>
-      {isAuthenticated ? (  //when user is logged in, show the Home screen. Otherwise, show the Login screen.
-        <Stack.Screen
-          name="Home"
-          component={HomeScreen}
-          options={{ title: 'Rasa' }}
-        />
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      {isAuthenticated ? (  // If the user is authenticated, show the Home screen, otherwise show the Login and Register screens
+        <Stack.Screen name="Home" component={HomeScreen} />
       ) : (
-        <Stack.Screen
-          name="Login"
-          component={LoginScreen}
-          options={{ headerShown: false }}
-        />
+        <>
+          <Stack.Screen name="Login" component={LoginScreen} />
+          <Stack.Screen name="Register" component={RegisterScreen} />
+        </>
       )}
     </Stack.Navigator>
   );
