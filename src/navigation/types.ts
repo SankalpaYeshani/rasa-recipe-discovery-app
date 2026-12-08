@@ -9,7 +9,7 @@ export type AuthStackParamList = {
 
 // Home navigation
 export type HomeStackParamList = {
-  Home: undefined;
+  HomeMain: undefined;
   RecipeDetails: {
     recipeId: string;
   };
@@ -17,7 +17,7 @@ export type HomeStackParamList = {
 
 // Favourites navigation
 export type FavouritesStackParamList = {
-  Favourites: undefined;
+  FavouritesList: undefined;
   RecipeDetails: {
     recipeId: string;
   };

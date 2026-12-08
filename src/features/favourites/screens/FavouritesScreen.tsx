@@ -10,7 +10,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
 import type { FavouritesStackParamList } from "../../../navigation/types";
 
-type Props = NativeStackScreenProps<FavouritesStackParamList, "Favourites">;
+type Props = NativeStackScreenProps<FavouritesStackParamList, "FavouritesList">;
 
 export default function FavouritesScreen({ navigation }: Props) {
   const handleOpenRecipe = () => {

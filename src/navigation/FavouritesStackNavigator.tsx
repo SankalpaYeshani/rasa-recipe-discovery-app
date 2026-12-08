@@ -13,7 +13,7 @@ export default function FavouritesStackNavigator() {
   return (
     <FavouritesStack.Navigator screenOptions={{ headerShown: false }}>
       <FavouritesStack.Screen
-        name="Favourites"
+        name="FavouritesList"
         component={FavouritesScreen}
       />
       <FavouritesStack.Screen

@@ -11,7 +11,7 @@ const HomeStack = createNativeStackNavigator<HomeStackParamList>();
 export default function HomeStackNavigator() {
   return (
     <HomeStack.Navigator screenOptions={{ headerShown: false }}>
-      <HomeStack.Screen name="Home" component={HomeScreen} />
+      <HomeStack.Screen name="HomeMain" component={HomeScreen} />
       <HomeStack.Screen
         name="RecipeDetails"
         component={RecipeDetailsScreen}

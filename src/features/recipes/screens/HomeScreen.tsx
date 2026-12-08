@@ -15,7 +15,7 @@ import { useAppDispatch } from "../../../store/hooks";
 import { logout } from "../../auth/authSlice";
 import { removeToken } from "../../auth/authStorage";
 
-type Props = NativeStackScreenProps<HomeStackParamList, "Home">;
+type Props = NativeStackScreenProps<HomeStackParamList, "HomeMain">;
 
 export default function HomeScreen({ navigation }: Props) {
   const dispatch = useAppDispatch();
