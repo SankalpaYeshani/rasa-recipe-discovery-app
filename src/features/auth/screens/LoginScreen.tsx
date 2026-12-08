@@ -11,14 +11,14 @@ import {
   Platform,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { RootStackParamList } from '../../../navigation/types';
 
 import { useAppDispatch } from '../../../store/hooks';
 import { loginUser } from '../authApi';
 import { setCredentials } from '../authSlice';
 import { saveToken } from '../authStorage';
+import type { AuthStackParamList } from '../../../navigation/types';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
+type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 export default function LoginScreen({ navigation }: Props) {
   const dispatch = useAppDispatch();

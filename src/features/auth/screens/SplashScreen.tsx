@@ -10,9 +10,9 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import type { RootStackParamList } from "../../../navigation/types";
+import type { AuthStackParamList } from "../../../navigation/types";
 
-type Props = NativeStackScreenProps<RootStackParamList, "Splash">;
+type Props = NativeStackScreenProps<AuthStackParamList, "Splash">;
 
 export default function SplashScreen({ navigation }: Props) {
     const progress = useRef(new Animated.Value(0)).current;

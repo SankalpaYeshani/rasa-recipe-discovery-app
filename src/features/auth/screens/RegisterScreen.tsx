@@ -11,10 +11,10 @@ import {
   Alert,
 } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import type { RootStackParamList } from "../../../navigation/types";
+import type { AuthStackParamList } from "../../../navigation/types";
 import { registerUser } from "../authApi";
 
-type Props = NativeStackScreenProps<RootStackParamList, "Register">;
+type Props = NativeStackScreenProps<AuthStackParamList, "Register">;
 
 export default function RegisterScreen({ navigation }: Props) {
   const [name, setName] = useState("");
