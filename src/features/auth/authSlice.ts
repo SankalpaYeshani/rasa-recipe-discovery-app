@@ -1,33 +1,45 @@
 
-import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 interface AuthState {
   token: string | null;
   isAuthenticated: boolean;
+  isInitialized: boolean;
 }
 
 const initialState: AuthState = {
-  token: null, //stores the authentication token in Redux state.
-  isAuthenticated: false, //tells us whether the user is logged in.
+  token: null,
+  isAuthenticated: false,
+  isInitialized: false,
 };
 
 const authSlice = createSlice({
-  name: 'auth',
+  name: "auth",
   initialState,
   reducers: {
-    //updates the state after successful login.
+    // Updates the state after successful login or session restoration.
     setCredentials: (state, action: PayloadAction<string>) => {
       state.token = action.payload;
       state.isAuthenticated = true;
     },
-    //clears the authentication state.
+
+    // Clears the authentication state.
     logout: (state) => {
       state.token = null;
       state.isAuthenticated = false;
     },
+
+    // Indicates that the initial session check has finished.
+    setAuthInitialized: (state) => {
+      state.isInitialized = true;
+    },
   },
 });
 
-export const { setCredentials, logout } = authSlice.actions;
+export const {
+  setCredentials,
+  logout,
+  setAuthInitialized,
+} = authSlice.actions;
 
 export default authSlice.reducer;

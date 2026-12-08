@@ -16,6 +16,7 @@ import type { RootStackParamList } from '../../../navigation/types';
 import { useAppDispatch } from '../../../store/hooks';
 import { loginUser } from '../authApi';
 import { setCredentials } from '../authSlice';
+import { saveToken } from '../authStorage';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
@@ -67,7 +68,10 @@ export default function LoginScreen({ navigation }: Props) {
         password: password,
       });
 
-      // Save the returned access token in Redux
+      // Save the token securely on the device.
+      await saveToken(response.accessToken);
+
+      // Update the Redux authentication state.
       dispatch(setCredentials(response.accessToken));
 
       // RootNavigator automatically displays Home
