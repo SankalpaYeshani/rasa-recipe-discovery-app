@@ -229,10 +229,11 @@ export default function RegisterScreen({ navigation }: Props) {
   );
 }
 
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFF8EF",
+    backgroundColor: "#FFF8EC", // Warm Cream
   },
   scrollContent: {
     flexGrow: 1,
@@ -243,12 +244,12 @@ const styles = StyleSheet.create({
   brand: {
     fontSize: 42,
     fontWeight: "bold",
-    color: "#C65D35",
+    color: "#EF493D", // Warm Tomato
     textAlign: "center",
   },
   tagline: {
     textAlign: "center",
-    color: "#8C7768",
+    color: "#746B63", // Muted Text
     fontSize: 10,
     letterSpacing: 2,
     marginBottom: 24,
@@ -263,62 +264,62 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 24,
     fontWeight: "bold",
-    color: "#38291F",
+    color: "#34251F", // Deep Cocoa
     marginBottom: 8,
   },
   description: {
-    color: "#8C7768",
+    color: "#746B63",
     fontSize: 13,
     marginBottom: 22,
   },
   label: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#49372B",
+    color: "#34251F",
     marginBottom: 7,
   },
   input: {
     height: 49,
     borderWidth: 1,
-    borderColor: "#E8DCCF",
+    borderColor: "#E9DED1", // Soft Border
     borderRadius: 11,
     paddingHorizontal: 13,
     fontSize: 14,
-    color: "#38291F",
-    backgroundColor: "#FFFCF8",
+    color: "#34251F",
+    backgroundColor: "#FFFFFF",
     marginBottom: 8,
   },
   passwordContainer: {
     height: 49,
     borderWidth: 1,
-    borderColor: "#E8DCCF",
+    borderColor: "#E9DED1",
     borderRadius: 11,
     paddingHorizontal: 13,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFCF8",
+    backgroundColor: "#FFFFFF",
     marginBottom: 8,
   },
   passwordInput: {
     flex: 1,
     fontSize: 14,
-    color: "#38291F",
+    color: "#34251F",
   },
   showPassword: {
-    color: "#C65D35",
+    color: "#EF493D", // Warm Tomato
     fontWeight: "600",
     padding: 6,
   },
   inputError: {
-    borderColor: "#D9534F",
+    borderColor: "#CF0F0F", // Deep Tomato
   },
   errorText: {
-    color: "#D9534F",
+    color: "#CF0F0F",
     fontSize: 11,
     marginBottom: 10,
   },
   registerButton: {
-    backgroundColor: "#C65D35",
+    backgroundColor: "#F79A19", // Tangerine - Primary CTA
     height: 50,
     borderRadius: 11,
     justifyContent: "center",
@@ -326,7 +327,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   registerButtonText: {
-    color: "#FFFFFF",
+    color: "#34251F", // Deep Cocoa
     fontSize: 15,
     fontWeight: "bold",
   },
@@ -337,21 +338,20 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   loginText: {
-    color: "#8C7768",
+    color: "#746B63",
     fontSize: 12,
   },
   loginLink: {
-    color: "#C65D35",
+    color: "#EF493D",
     fontSize: 12,
     fontWeight: "bold",
   },
   apiErrorText: {
-    color: "#D9534F",
+    color: "#CF0F0F",
     fontSize: 13,
     marginTop: 8,
     textAlign: "center",
   },
-
   registerButtonDisabled: {
     opacity: 0.7,
   },
