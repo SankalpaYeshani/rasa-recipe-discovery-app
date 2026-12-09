@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import {
   View,
@@ -13,6 +14,7 @@ import {
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { AuthStackParamList } from "../../../navigation/types";
 import { registerUser } from "../authApi";
+import { useRegisterValidation } from "../hooks/useRegisterValidation";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Register">;
 
@@ -26,48 +28,23 @@ export default function RegisterScreen({ navigation }: Props) {
   const [isLoading, setIsLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const validateForm = () => {
-    const newErrors: Record<string, string> = {};
-
-    if (!name.trim()) {
-      newErrors.name = "Please enter your name.";
-    }
-
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!email.trim()) {
-      newErrors.email = "Please enter your email.";
-    } else if (!emailPattern.test(email.trim())) {
-      newErrors.email = "Please enter a valid email address.";
-    }
-
-    if (!username.trim()) {
-      newErrors.username = "Please choose a username.";
-    } else if (username.trim().length < 3) {
-      newErrors.username = "Username must contain at least 3 characters.";
-    }
-
-    if (!password) {
-      newErrors.password = "Please enter a password.";
-    } else if (password.length < 6) {
-      newErrors.password = "Password must contain at least 6 characters.";
-    }
-
-    if (!confirmPassword) {
-      newErrors.confirmPassword = "Please confirm your password.";
-    } else if (password !== confirmPassword) {
-      newErrors.confirmPassword = "Passwords do not match.";
-    }
-
-    setErrors(newErrors);
-
-    return Object.keys(newErrors).length === 0;
-  };
+  // Custom registration validation hook
+  const {
+    errors,
+    validateRegister,
+    validateFields,
+  } = useRegisterValidation();
 
   const handleRegister = async () => {
-    if (!validateForm()) return;
+    const isValid = validateRegister({
+      name,
+      email,
+      username,
+      password,
+      confirmPassword,
+    });
+
+    if (!isValid) return;
 
     setApiError(null);
     setIsLoading(true);
@@ -127,41 +104,85 @@ export default function RegisterScreen({ navigation }: Props) {
             Start discovering your next favourite recipe.
           </Text>
 
+          {/* Full name */}
           <Text style={styles.label}>Full name</Text>
           <TextInput
             style={[styles.input, errors.name && styles.inputError]}
             placeholder="Enter your name"
             placeholderTextColor="#A99B8D"
             value={name}
-            onChangeText={setName}
-          />
-          {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
+            onChangeText={(value) => {
+              setName(value);
+              setApiError(null);
 
+              validateFields(["name"], {
+                name: value,
+                email,
+                username,
+                password,
+                confirmPassword,
+              });
+            }}
+            editable={!isLoading}
+          />
+          {errors.name && (
+            <Text style={styles.errorText}>{errors.name}</Text>
+          )}
+
+          {/* Email address */}
           <Text style={styles.label}>Email address</Text>
           <TextInput
             style={[styles.input, errors.email && styles.inputError]}
             placeholder="Enter your email"
             placeholderTextColor="#A99B8D"
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(value) => {
+              setEmail(value);
+              setApiError(null);
+
+              validateFields(["email"], {
+                name,
+                email: value,
+                username,
+                password,
+                confirmPassword,
+              });
+            }}
+            editable={!isLoading}
             keyboardType="email-address"
             autoCapitalize="none"
           />
-          {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+          {errors.email && (
+            <Text style={styles.errorText}>{errors.email}</Text>
+          )}
 
+          {/* Username */}
           <Text style={styles.label}>Username</Text>
           <TextInput
             style={[styles.input, errors.username && styles.inputError]}
             placeholder="Choose a username"
             placeholderTextColor="#A99B8D"
             value={username}
-            onChangeText={setUsername}
+            onChangeText={(value) => {
+              setUsername(value);
+              setApiError(null);
+
+              validateFields(["username"], {
+                name,
+                email,
+                username: value,
+                password,
+                confirmPassword,
+              });
+            }}
+            editable={!isLoading}
             autoCapitalize="none"
           />
           {errors.username && (
             <Text style={styles.errorText}>{errors.username}</Text>
           )}
 
+          {/* Password */}
           <Text style={styles.label}>Password</Text>
           <View
             style={[
@@ -174,11 +195,26 @@ export default function RegisterScreen({ navigation }: Props) {
               placeholder="Create a password"
               placeholderTextColor="#A99B8D"
               value={password}
-              onChangeText={setPassword}
+              onChangeText={(value) => {
+                setPassword(value);
+                setApiError(null);
+
+                validateFields(["password", "confirmPassword"], {
+                  name,
+                  email,
+                  username,
+                  password: value,
+                  confirmPassword,
+                });
+              }}
+              editable={!isLoading}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
             />
-            <Pressable onPress={() => setShowPassword(!showPassword)}>
+            <Pressable
+              onPress={() => setShowPassword(!showPassword)}
+              disabled={isLoading}
+            >
               <Text style={styles.showPassword}>
                 {showPassword ? "Hide" : "Show"}
               </Text>
@@ -188,22 +224,44 @@ export default function RegisterScreen({ navigation }: Props) {
             <Text style={styles.errorText}>{errors.password}</Text>
           )}
 
+          {/* Confirm password */}
           <Text style={styles.label}>Confirm password</Text>
           <TextInput
-            style={[styles.input, errors.confirmPassword && styles.inputError]}
+            style={[
+              styles.input,
+              errors.confirmPassword && styles.inputError,
+            ]}
             placeholder="Re-enter your password"
             placeholderTextColor="#A99B8D"
             value={confirmPassword}
-            onChangeText={setConfirmPassword}
+            onChangeText={(value) => {
+              setConfirmPassword(value);
+              setApiError(null);
+
+              validateFields(["confirmPassword"], {
+                name,
+                email,
+                username,
+                password,
+                confirmPassword: value,
+              });
+            }}
+            editable={!isLoading}
             secureTextEntry={!showPassword}
             autoCapitalize="none"
           />
           {errors.confirmPassword && (
-            <Text style={styles.errorText}>{errors.confirmPassword}</Text>
+            <Text style={styles.errorText}>
+              {errors.confirmPassword}
+            </Text>
           )}
 
-          {apiError && <Text style={styles.apiErrorText}>{apiError}</Text>}
+          {/* API error message */}
+          {apiError && (
+            <Text style={styles.apiErrorText}>{apiError}</Text>
+          )}
 
+          {/* Create account button */}
           <Pressable
             style={[
               styles.registerButton,
@@ -217,9 +275,16 @@ export default function RegisterScreen({ navigation }: Props) {
             </Text>
           </Pressable>
 
+          {/* Sign in navigation */}
           <View style={styles.loginContainer}>
-            <Text style={styles.loginText}>Already have an account? </Text>
-            <Pressable onPress={() => navigation.navigate("Login")}>
+            <Text style={styles.loginText}>
+              Already have an account?{" "}
+            </Text>
+
+            <Pressable
+              onPress={() => navigation.navigate("Login")}
+              disabled={isLoading}
+            >
               <Text style={styles.loginLink}>Sign In</Text>
             </Pressable>
           </View>
@@ -228,7 +293,6 @@ export default function RegisterScreen({ navigation }: Props) {
     </KeyboardAvoidingView>
   );
 }
-
 
 const styles = StyleSheet.create({
   container: {

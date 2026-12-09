@@ -16,12 +16,18 @@ import { useAppDispatch } from '../../../store/hooks';
 import { loginUser } from '../authApi';
 import { setCredentials } from '../authSlice';
 import { saveToken } from '../authStorage';
+import { useLoginValidation } from '../hooks/useLoginValidation';
 import type { AuthStackParamList } from '../../../navigation/types';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 export default function LoginScreen({ navigation }: Props) {
   const dispatch = useAppDispatch();
+  const {
+    errors,
+    validateLogin,
+    validateFields,
+  } = useLoginValidation();
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -29,35 +35,9 @@ export default function LoginScreen({ navigation }: Props) {
   const [isLoading, setIsLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
-  const [errors, setErrors] = useState<{
-    username?: string;
-    password?: string;
-  }>({});
-
-  const validateForm = () => {
-    const newErrors: {
-      username?: string;
-      password?: string;
-    } = {};
-
-    if (!username.trim()) {
-      newErrors.username = 'Please enter your username.';
-    }
-
-    if (!password.trim()) {
-      newErrors.password = 'Please enter your password.';
-    } else if (password.length < 6) {
-      newErrors.password = 'Password must contain at least 6 characters.';
-    }
-
-    setErrors(newErrors);
-
-    return Object.keys(newErrors).length === 0;
-  };
-
   // Login using the DummyJSON API
   const handleLogin = async () => {
-    if (!validateForm()) return;
+    if (!validateLogin({ username, password })) return;
 
     setApiError(null);
     setIsLoading(true);
@@ -116,7 +96,11 @@ export default function LoginScreen({ navigation }: Props) {
             onChangeText={(value) => {
               setUsername(value);
               setApiError(null);
-              setErrors((prev) => ({ ...prev, username: undefined }));
+
+              validateFields(["username"], {
+                username: value,
+                password,
+              });
             }}
             autoCapitalize="none"
             autoCorrect={false}
@@ -142,7 +126,11 @@ export default function LoginScreen({ navigation }: Props) {
               onChangeText={(value) => {
                 setPassword(value);
                 setApiError(null);
-                setErrors((prev) => ({ ...prev, password: undefined }));
+
+                validateFields(["password"], {
+                  username,
+                  password: value,
+                });
               }}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
