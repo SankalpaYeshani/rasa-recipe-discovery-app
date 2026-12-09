@@ -66,8 +66,8 @@ export default function RegisterScreen({ navigation }: Props) {
       });
 
       Alert.alert(
-        "Registration successful!",
-        "Your registration request was completed. You can now return to the Login screen.",
+        "Registration simulated!",
+        "Your registration request was successful. DummyJSON simulates user creation and does not permanently save new accounts. You can return to the Login screen.",
         [
           {
             text: "OK",

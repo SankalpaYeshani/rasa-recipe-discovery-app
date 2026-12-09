@@ -11,27 +11,41 @@ import {
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { HomeStackParamList } from "../../../navigation/types";
 
-import { useAppDispatch } from "../../../store/hooks";
+import {
+  useAppDispatch,
+  useAppSelector,
+} from "../../../store/hooks";
+
 import { logout } from "../../auth/authSlice";
-import { removeToken } from "../../auth/authStorage";
+import { removeAuthSession } from "../../auth/authStorage";
 
 type Props = NativeStackScreenProps<HomeStackParamList, "HomeMain">;
 
 export default function HomeScreen({ navigation }: Props) {
   const dispatch = useAppDispatch();
+
+  // Get the authenticated user's first name from Redux.
+  const firstName = useAppSelector(
+    (state) => state.auth.firstName
+  );
+
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
 
     try {
-      await removeToken();
+      // Remove the saved authentication session securely.
+      await removeAuthSession();
+
+      // Clear the Redux authentication state.
       dispatch(logout());
     } catch {
       Alert.alert(
         "Logout failed",
         "Unable to remove your saved session. Please try again."
       );
+
       setIsLoggingOut(false);
     }
   };
@@ -45,6 +59,10 @@ export default function HomeScreen({ navigation }: Props) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Rasa</Text>
+
+      <Text style={styles.greeting}>
+        Hello, {firstName || "there"}!
+      </Text>
 
       <Text style={styles.description}>
         Your recipe discovery journey starts here!
@@ -88,6 +106,12 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     marginBottom: 10,
     color: "#EF493D",
+  },
+  greeting: {
+    fontSize: 20,
+    fontWeight: "600",
+    color: "#34251F",
+    marginBottom: 10,
   },
   description: {
     color: "#34251F",

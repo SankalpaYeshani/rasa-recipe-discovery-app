@@ -1,14 +1,20 @@
-
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 interface AuthState {
   token: string | null;
+  firstName: string | null;
   isAuthenticated: boolean;
   isInitialized: boolean;
 }
 
+interface AuthCredentials {
+  token: string;
+  firstName: string | null;
+}
+
 const initialState: AuthState = {
   token: null,
+  firstName: null,
   isAuthenticated: false,
   isInitialized: false,
 };
@@ -18,14 +24,19 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     // Updates the state after successful login or session restoration.
-    setCredentials: (state, action: PayloadAction<string>) => {
-      state.token = action.payload;
+    setCredentials: (
+      state,
+      action: PayloadAction<AuthCredentials>
+    ) => {
+      state.token = action.payload.token;
+      state.firstName = action.payload.firstName;
       state.isAuthenticated = true;
     },
 
     // Clears the authentication state.
     logout: (state) => {
       state.token = null;
+      state.firstName = null;
       state.isAuthenticated = false;
     },
 

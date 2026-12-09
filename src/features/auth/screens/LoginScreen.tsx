@@ -15,7 +15,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAppDispatch } from '../../../store/hooks';
 import { loginUser } from '../authApi';
 import { setCredentials } from '../authSlice';
-import { saveToken } from '../authStorage';
+import { saveAuthSession } from '../authStorage';
 import { useLoginValidation } from '../hooks/useLoginValidation';
 import type { AuthStackParamList } from '../../../navigation/types';
 
@@ -45,22 +45,35 @@ export default function LoginScreen({ navigation }: Props) {
     try {
       const response = await loginUser({
         username: username.trim(),
-        password: password,
+        password,
       });
 
-      // Save the token securely on the device.
-      await saveToken(response.accessToken);
+      // Check that the API returned the required information.
+      const firstName = response.firstName?.trim();
+
+      if (!response.accessToken || !firstName) {
+        throw new Error(
+          "The server returned incomplete login information. Please try again."
+        );
+      }
+
+      // Save the authentication token and first name securely.
+      await saveAuthSession(response.accessToken, firstName);
 
       // Update the Redux authentication state.
-      dispatch(setCredentials(response.accessToken));
+      dispatch(
+        setCredentials({
+          token: response.accessToken,
+          firstName,
+        })
+      );
 
-      // RootNavigator automatically displays Home
-      // when isAuthenticated becomes true.
+      // RootNavigator automatically displays Home.
     } catch (error) {
       if (error instanceof Error) {
         setApiError(error.message);
       } else {
-        setApiError('Login failed. Please try again.');
+        setApiError("Login failed. Please try again.");
       }
     } finally {
       setIsLoading(false);
