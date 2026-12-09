@@ -1,5 +1,5 @@
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import {
     View,
     Text,
@@ -15,7 +15,7 @@ import type { AuthStackParamList } from "../../../navigation/types";
 type Props = NativeStackScreenProps<AuthStackParamList, "Splash">;
 
 export default function SplashScreen({ navigation }: Props) {
-    const progress = useRef(new Animated.Value(0)).current;
+    const [progress] = useState(() => new Animated.Value(0));
 
     useEffect(() => {
         const animation = Animated.timing(progress, {

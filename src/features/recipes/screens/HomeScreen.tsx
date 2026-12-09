@@ -27,7 +27,7 @@ export default function HomeScreen({ navigation }: Props) {
     try {
       await removeToken();
       dispatch(logout());
-    } catch (error) {
+    } catch {
       Alert.alert(
         "Logout failed",
         "Unable to remove your saved session. Please try again."
