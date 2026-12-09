@@ -1,3 +1,4 @@
+
 export interface LoginRequest {
   username: string;
   password: string;
@@ -31,4 +32,15 @@ export interface RegisterResponse {
   lastName: string;
   email: string;
   username: string;
+}
+
+// Request used to refresh an authentication session.
+export interface RefreshRequest {
+  refreshToken: string;
+}
+
+// Response returned after refreshing authentication tokens.
+export interface RefreshResponse {
+  accessToken: string;
+  refreshToken: string;
 }

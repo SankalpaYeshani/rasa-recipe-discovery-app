@@ -1,30 +1,48 @@
+
 import type {
   LoginRequest,
   LoginResponse,
   RegisterRequest,
   RegisterResponse,
+  AuthUser,
+  RefreshRequest,
+  RefreshResponse,
 } from "./authTypes";
 
 const BASE_URL = "https://dummyjson.com";
 
-// Reusable function for sending POST requests
-async function postRequest<T>(
+// Custom error class for identifying API and network errors.
+export class AuthApiError extends Error {
+  status: number | undefined;
+  isNetworkError: boolean;
+
+  constructor(
+    message: string,
+    status?: number,
+    isNetworkError = false
+  ) {
+    super(message);
+
+    this.name = "AuthApiError";
+    this.status = status;
+    this.isNetworkError = isNetworkError;
+  }
+}
+
+// Reusable function for sending API requests.
+async function request<T>(
   endpoint: string,
-  body: LoginRequest | RegisterRequest
+  options: RequestInit
 ): Promise<T> {
   let response: Response;
 
   try {
-    response = await fetch(`${BASE_URL}${endpoint}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
+    response = await fetch(`${BASE_URL}${endpoint}`, options);
   } catch {
-    throw new Error(
-      "Unable to connect. Please check your internet connection."
+    throw new AuthApiError(
+      "Unable to connect. Please check your internet connection.",
+      undefined,
+      true
     );
   }
 
@@ -33,7 +51,10 @@ async function postRequest<T>(
   try {
     data = await response.json();
   } catch {
-    throw new Error("The server returned an invalid response.");
+    throw new AuthApiError(
+      "The server returned an invalid response.",
+      response.status
+    );
   }
 
   if (!response.ok) {
@@ -45,22 +66,64 @@ async function postRequest<T>(
         ? data.message
         : "Something went wrong. Please try again.";
 
-    throw new Error(errorMessage);
+    throw new AuthApiError(errorMessage, response.status);
   }
 
   return data as T;
 }
 
-// Login with an existing DummyJSON user
+// Reusable function for sending POST requests.
+async function postRequest<T>(
+  endpoint: string,
+  body: unknown
+): Promise<T> {
+  return request<T>(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+// Login with an existing DummyJSON user.
 export function loginUser(
   credentials: LoginRequest
 ): Promise<LoginResponse> {
-  return postRequest<LoginResponse>("/auth/login", credentials);
+  return postRequest<LoginResponse>(
+    "/auth/login",
+    credentials
+  );
 }
 
-// Simulate registering a new user
+// Simulate registering a new user.
 export function registerUser(
   userDetails: RegisterRequest
 ): Promise<RegisterResponse> {
-  return postRequest<RegisterResponse>("/users/add", userDetails);
+  return postRequest<RegisterResponse>(
+    "/users/add",
+    userDetails
+  );
+}
+
+// Retrieve the currently authenticated user.
+export function getCurrentUser(
+  accessToken: string
+): Promise<AuthUser> {
+  return request<AuthUser>("/auth/me", {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+}
+
+// Refresh an expired authentication session.
+export function refreshAuthSession(
+  credentials: RefreshRequest
+): Promise<RefreshResponse> {
+  return postRequest<RefreshResponse>(
+    "/auth/refresh",
+    credentials
+  );
 }

@@ -51,14 +51,18 @@ export default function LoginScreen({ navigation }: Props) {
       // Check that the API returned the required information.
       const firstName = response.firstName?.trim();
 
-      if (!response.accessToken || !firstName) {
+      if (!response.accessToken || !response.refreshToken || !firstName) {
         throw new Error(
           "The server returned incomplete login information. Please try again."
         );
       }
 
       // Save the authentication token and first name securely.
-      await saveAuthSession(response.accessToken, firstName);
+      await saveAuthSession(
+        response.accessToken,
+        response.refreshToken,
+        firstName
+      );
 
       // Update the Redux authentication state.
       dispatch(
