@@ -34,3 +34,11 @@ export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList>;
   Main: NavigatorScreenParams<MainTabParamList>;
 };
+
+// Registers the root param list so useNavigation() and navigation.navigate()
+// are type-checked against the route definitions above.
+declare global {
+  namespace ReactNavigation {
+    interface RootParamList extends RootStackParamList {}
+  }
+}
