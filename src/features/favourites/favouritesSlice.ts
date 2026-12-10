@@ -3,73 +3,151 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 import type { FavouriteRecipe } from "./favouriteTypes";
 
-// Favourites Redux state interface.
+// Favourites are stored separately for each authenticated user.
 export interface FavouritesState {
-  recipes: FavouriteRecipe[];
+  recipesByUser: Record<string, FavouriteRecipe[]>;
 }
 
-// Initial favourites state.
+interface FavouritesRootState {
+  auth: {
+    userId: number | null;
+  };
+  favourites: FavouritesState;
+}
+
+interface AddFavouritePayload {
+  userId: number;
+  recipe: FavouriteRecipe;
+}
+
+interface RemoveFavouritePayload {
+  userId: number;
+  recipeId: string;
+}
+
 const initialState: FavouritesState = {
-  recipes: [],
+  recipesByUser: {},
 };
+
+const emptyFavourites: FavouriteRecipe[] = [];
 
 const favouritesSlice = createSlice({
   name: "favourites",
   initialState,
 
   reducers: {
-    // Add a recipe to favourites.
+    // Add or update a favourite for the specified user.
     addFavourite: (
       state,
-      action: PayloadAction<FavouriteRecipe>
+      action: PayloadAction<AddFavouritePayload>
     ) => {
-      const recipe = action.payload;
+      const { userId, recipe } = action.payload;
 
-      // Check whether this recipe already exists.
-      const existingIndex = state.recipes.findIndex(
+      if (!Number.isInteger(userId) || userId <= 0) {
+        return;
+      }
+
+      const userKey = String(userId);
+
+      if (!state.recipesByUser[userKey]) {
+        state.recipesByUser[userKey] = [];
+      }
+
+      const userRecipes = state.recipesByUser[userKey];
+
+      const existingIndex = userRecipes.findIndex(
         (item) => item.idMeal === recipe.idMeal
       );
 
       if (existingIndex === -1) {
-        // Add only when it is not already saved.
-        state.recipes.push(recipe);
+        userRecipes.push(recipe);
       } else {
-        // Update existing recipe information without creating duplicates.
-        state.recipes[existingIndex] = recipe;
+        userRecipes[existingIndex] = recipe;
       }
     },
 
-    // Remove a recipe using its unique ID.
+    // Remove a favourite belonging to the specified user.
     removeFavourite: (
       state,
-      action: PayloadAction<string>
+      action: PayloadAction<RemoveFavouritePayload>
     ) => {
-      state.recipes = state.recipes.filter(
-        (recipe) => recipe.idMeal !== action.payload
+      const { userId, recipeId } = action.payload;
+
+      if (!Number.isInteger(userId) || userId <= 0) {
+        return;
+      }
+
+      const userKey = String(userId);
+      const userRecipes = state.recipesByUser[userKey];
+
+      if (!userRecipes) {
+        return;
+      }
+
+      state.recipesByUser[userKey] = userRecipes.filter(
+        (recipe) => recipe.idMeal !== recipeId
       );
     },
   },
 });
 
-// Export Redux actions.
 export const {
   addFavourite,
   removeFavourite,
 } = favouritesSlice.actions;
 
-// Select all favourite recipes.
+// Retrieve favourites belonging to the authenticated user.
 export const selectFavouriteRecipes = (
-  state: { favourites: FavouritesState }
-) => state.favourites.recipes;
+  state: FavouritesRootState
+): FavouriteRecipe[] => {
+  const userId = state.auth.userId;
 
-// Check whether a recipe is already a favourite.
+  if (userId === null) {
+    return emptyFavourites;
+  }
+
+  return (
+    state.favourites.recipesByUser[String(userId)] ??
+    emptyFavourites
+  );
+};
+
+// Check whether a recipe is saved by the authenticated user.
 export const selectIsFavourite = (
-  state: { favourites: FavouritesState },
+  state: FavouritesRootState,
   recipeId: string
-) =>
-  state.favourites.recipes.some(
+): boolean => {
+  const userId = state.auth.userId;
+
+  if (userId === null) {
+    return false;
+  }
+
+  const userRecipes =
+    state.favourites.recipesByUser[String(userId)] ?? [];
+
+  return userRecipes.some(
     (recipe) => recipe.idMeal === recipeId
   );
+};
 
-// Export reducer.
+// Retrieve a complete favourite recipe by ID for the current user.
+export const selectFavouriteRecipeById = (
+  state: FavouritesRootState,
+  recipeId: string
+): FavouriteRecipe | undefined => {
+  const userId = state.auth.userId;
+
+  if (userId === null) {
+    return undefined;
+  }
+
+  const userRecipes =
+    state.favourites.recipesByUser[String(userId)] ?? [];
+
+  return userRecipes.find(
+    (recipe) => recipe.idMeal === recipeId
+  );
+};
+
 export default favouritesSlice.reducer;

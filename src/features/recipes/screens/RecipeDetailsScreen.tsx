@@ -25,7 +25,6 @@ import { useGetRecipeDetailsQuery } from "../mealsApi";
 import { getMealIngredients } from "../../../utils/ingredients";
 import type { MealDetails } from "../mealTypes";
 
-// Redux hooks and favourite actions/selectors.
 import {
   useAppDispatch,
   useAppSelector,
@@ -35,6 +34,7 @@ import {
   addFavourite,
   removeFavourite,
   selectIsFavourite,
+  selectFavouriteRecipeById,
 } from "../../favourites/favouritesSlice";
 
 // The screen can be opened from either the Home or Favourites stack.
@@ -48,48 +48,63 @@ export default function RecipeDetailsScreen({
 }: Props) {
   const { recipeId } = route.params;
 
-  // Retrieve complete recipe information using its ID.
+  // Retrieve the currently authenticated user's ID.
+  const userId = useAppSelector((state) => state.auth.userId);
+
+  // Check whether complete recipe information is saved locally.
+  const savedRecipe = useAppSelector((state) =>
+    selectFavouriteRecipeById(state, recipeId)
+  );
+
+  // Retrieve recipe information from the API only when it is not saved locally.
   const {
     currentData,
     isLoading,
     isFetching,
     isError,
     refetch,
-  } = useGetRecipeDetailsQuery(recipeId);
+  } = useGetRecipeDetailsQuery(recipeId, {
+    skip: savedRecipe !== undefined,
+  });
 
-  const meal: MealDetails | undefined = currentData?.meals?.[0];
+  // Prefer locally saved recipe information.
+  // Fall back to TheMealDB when no saved recipe exists.
+  const meal: MealDetails | undefined =
+    savedRecipe ?? currentData?.meals?.[0];
 
-  // --------------------------------------------------
-  // Redux Favourites
-  // --------------------------------------------------
-
-  // Access Redux dispatch to update the global favourites state.
+  // Access Redux dispatch to update the favourites state.
   const dispatch = useAppDispatch();
 
-  // Check whether the current recipe is already saved.
+  // Check whether the current recipe is saved by this user.
   const isFavourite = useAppSelector((state) =>
     selectIsFavourite(state, recipeId)
   );
 
-  // Add or remove the current recipe from favourites.
+  // Add or remove the current recipe from the user's favourites.
   const handleToggleFavourite = () => {
-    // Do not perform an action if recipe information is unavailable.
-    if (!meal) {
+    // Do not perform an action if recipe information or user ID is unavailable.
+    if (!meal || userId === null) {
       return;
     }
 
     if (isFavourite) {
-      // Remove the recipe from favourites.
-      dispatch(removeFavourite(recipeId));
+      // Remove the recipe from the current user's favourites.
+      dispatch(
+        removeFavourite({
+          userId,
+          recipeId,
+        })
+      );
     } else {
-      // Save the complete recipe information in Redux.
-      dispatch(addFavourite(meal));
+      // Save the complete recipe information for the current user.
+      dispatch(
+        addFavourite({
+          userId,
+          recipe: meal,
+        })
+      );
     }
   };
-
-  // --------------------------------------------------
-  // Local UI State
-  // --------------------------------------------------
 
   // Track checked ingredients locally.
   const [checkedIngredients, setCheckedIngredients] =
@@ -112,17 +127,17 @@ export default function RecipeDetailsScreen({
   // Extract optional recipe tags.
   const tags = meal?.strTags
     ? meal.strTags
-        .split(",")
-        .map((tag) => tag.trim())
-        .filter(Boolean)
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter(Boolean)
     : [];
 
   // Convert cooking instructions into readable sections.
   const instructionSteps = meal?.strInstructions
     ? meal.strInstructions
-        .split(/\r?\n+/)
-        .map((step) => step.trim())
-        .filter(Boolean)
+      .split(/\r?\n+/)
+      .map((step) => step.trim())
+      .filter(Boolean)
     : [];
 
   // Toggle an ingredient checkbox.
@@ -172,10 +187,7 @@ export default function RecipeDetailsScreen({
     }
   };
 
-  // --------------------------------------------------
   // Loading State
-  // --------------------------------------------------
-
   if (isLoading || (isFetching && !meal)) {
     return (
       <SafeAreaView style={styles.stateScreen}>
@@ -193,10 +205,7 @@ export default function RecipeDetailsScreen({
     );
   }
 
-  // --------------------------------------------------
   // API Error State
-  // --------------------------------------------------
-
   if (isError && !meal) {
     return (
       <SafeAreaView style={styles.stateScreen}>
@@ -238,10 +247,7 @@ export default function RecipeDetailsScreen({
     );
   }
 
-  // --------------------------------------------------
   // Recipe Not Found State
-  // --------------------------------------------------
-
   if (!meal) {
     return (
       <SafeAreaView style={styles.stateScreen}>
@@ -273,10 +279,6 @@ export default function RecipeDetailsScreen({
       </SafeAreaView>
     );
   }
-
-  // --------------------------------------------------
-  // Recipe Details Screen
-  // --------------------------------------------------
 
   return (
     <SafeAreaView
@@ -341,7 +343,9 @@ export default function RecipeDetailsScreen({
                 }
                 accessibilityState={{
                   selected: isFavourite,
+                  disabled: userId === null,
                 }}
+                disabled={userId === null}
               >
                 <MaterialIcons
                   name={
@@ -445,7 +449,7 @@ export default function RecipeDetailsScreen({
                       style={[
                         styles.ingredientRow,
                         index !== ingredients.length - 1 &&
-                          styles.ingredientBorder,
+                        styles.ingredientBorder,
                       ]}
                       onPress={() =>
                         handleIngredientToggle(item.ingredient)
@@ -474,7 +478,7 @@ export default function RecipeDetailsScreen({
                           style={[
                             styles.ingredientName,
                             isChecked &&
-                              styles.checkedIngredient,
+                            styles.checkedIngredient,
                           ]}
                         >
                           {item.ingredient}
@@ -586,10 +590,6 @@ export default function RecipeDetailsScreen({
     </SafeAreaView>
   );
 }
-
-// --------------------------------------------------
-// Styles
-// --------------------------------------------------
 
 const styles = StyleSheet.create({
   safeArea: {

@@ -57,11 +57,12 @@ export default function LoginScreen({ navigation }: Props) {
         );
       }
 
-      // Save the authentication token and first name securely.
+      // Save authentication information securely, including the user ID.
       await saveAuthSession(
         response.accessToken,
         response.refreshToken,
-        firstName
+        firstName,
+        response.id
       );
 
       // Update the Redux authentication state.
@@ -69,6 +70,7 @@ export default function LoginScreen({ navigation }: Props) {
         setCredentials({
           token: response.accessToken,
           firstName,
+          userId: response.id,
         })
       );
 

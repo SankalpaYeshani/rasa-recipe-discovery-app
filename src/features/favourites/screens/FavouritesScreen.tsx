@@ -35,12 +35,16 @@ type Props = NativeStackScreenProps<
 export default function FavouritesScreen({
   navigation,
 }: Props) {
-  // Redux favourites
+  // Retrieve the authenticated user's ID.
+  const userId = useAppSelector((state) => state.auth.userId);
+
+  // Access Redux dispatch.
   const dispatch = useAppDispatch();
 
+  // Retrieve only the current user's saved recipes.
   const favourites = useAppSelector(selectFavouriteRecipes);
 
-  // Removal confirmation state
+  // Removal confirmation state.
   const [selectedRecipe, setSelectedRecipe] =
     useState<FavouriteRecipe | null>(null);
 
@@ -59,13 +63,18 @@ export default function FavouritesScreen({
     setSelectedRecipe(null);
   };
 
-  // Remove the selected recipe from Redux.
+  // Remove the selected recipe from the current user's favourites.
   const handleConfirmRemove = () => {
-    if (!selectedRecipe) {
+    if (!selectedRecipe || userId === null) {
       return;
     }
 
-    dispatch(removeFavourite(selectedRecipe.idMeal));
+    dispatch(
+      removeFavourite({
+        userId,
+        recipeId: selectedRecipe.idMeal,
+      })
+    );
 
     setIsDialogVisible(false);
     setSelectedRecipe(null);
@@ -195,6 +204,7 @@ export default function FavouritesScreen({
               <Pressable
                 style={styles.confirmButton}
                 onPress={handleConfirmRemove}
+                disabled={userId === null}
                 accessibilityRole="button"
               >
                 <Text style={styles.confirmButtonText}>

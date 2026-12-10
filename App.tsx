@@ -12,16 +12,12 @@ import {
   refreshAuthSession,
 } from "./src/features/auth/authApi";
 
-import {
-  getAuthSession,
-  saveAuthSession,
-  removeAuthSession,
-} from "./src/features/auth/authStorage";
+import { getAuthSession, saveAuthSession, removeAuthSession, } from "./src/features/auth/authStorage";
+import { setCredentials, setAuthInitialized, } from "./src/features/auth/authSlice";
 
-import {
-  setCredentials,
-  setAuthInitialized,
-} from "./src/features/auth/authSlice";
+import { ActivityIndicator, View } from "react-native";
+import { PersistGate } from "redux-persist/integration/react";
+import { persistor } from "./src/store/store";
 
 // Check whether an error is caused by a temporary network or server problem.
 function isTemporaryApiFailure(error: unknown): boolean {
@@ -60,7 +56,7 @@ export default function App() {
         // Retrieve the saved authentication session.
         const session = await getAuthSession();
 
-        const { accessToken, refreshToken, firstName } = session;
+        const { accessToken, refreshToken, firstName, userId } = session;
 
         // No saved authentication information.
         if (!accessToken && !refreshToken) {
@@ -81,6 +77,7 @@ export default function App() {
               setCredentials({
                 token: accessToken,
                 firstName: restoredFirstName,
+                userId: user.id,
               })
             );
 
@@ -88,13 +85,17 @@ export default function App() {
             if (
               refreshToken &&
               restoredFirstName &&
-              restoredFirstName !== firstName
+              (
+                restoredFirstName !== firstName ||
+                userId !== user.id
+              )
             ) {
               try {
                 await saveAuthSession(
                   accessToken,
                   refreshToken,
-                  restoredFirstName
+                  restoredFirstName,
+                  user.id
                 );
               } catch (storageError) {
                 console.error(
@@ -116,6 +117,7 @@ export default function App() {
                 setCredentials({
                   token: accessToken,
                   firstName,
+                  userId,
                 })
               );
 
@@ -147,6 +149,7 @@ export default function App() {
                 setCredentials({
                   token: accessToken,
                   firstName,
+                  userId,
                 })
               );
             }
@@ -166,6 +169,7 @@ export default function App() {
               setCredentials({
                 token: accessToken,
                 firstName,
+                userId,
               })
             );
           }
@@ -185,15 +189,19 @@ export default function App() {
         // Keep the existing first name. Retrieve it from the API only
         // when it is missing from the previously saved session.
         let restoredFirstName = firstName?.trim() || null;
+        let restoredUserId = userId;
 
-        if (!restoredFirstName) {
+        // Retrieve account information if the saved ID or name is missing.
+        if (!restoredFirstName || restoredUserId === null) {
           try {
             const refreshedUser = await getCurrentUser(
               refreshedSession.accessToken
             );
 
             restoredFirstName =
-              refreshedUser.firstName?.trim() || null;
+              refreshedUser.firstName?.trim() || restoredFirstName;
+
+            restoredUserId = refreshedUser.id;
           } catch (profileError) {
             if (isInvalidAccessToken(profileError)) {
               await removeAuthSession();
@@ -206,6 +214,7 @@ export default function App() {
                 setCredentials({
                   token: accessToken,
                   firstName,
+                  userId,
                 })
               );
             }
@@ -224,7 +233,8 @@ export default function App() {
           await saveAuthSession(
             refreshedSession.accessToken,
             refreshedSession.refreshToken,
-            restoredFirstName
+            restoredFirstName,
+            restoredUserId
           );
         } catch (storageError) {
           console.error(
@@ -239,6 +249,7 @@ export default function App() {
           setCredentials({
             token: refreshedSession.accessToken,
             firstName: restoredFirstName,
+            userId: restoredUserId,
           })
         );
       } catch (error) {
@@ -257,9 +268,28 @@ export default function App() {
 
   return (
     <Provider store={store}>
-      <NavigationContainer>
-        <RootNavigator />
-      </NavigationContainer>
+      <PersistGate
+        loading={
+          <View
+            style={{
+              flex: 1,
+              justifyContent: "center",
+              alignItems: "center",
+              backgroundColor: "#FFF8EC",
+            }}
+          >
+            <ActivityIndicator
+              size="large"
+              color="#F79A19"
+            />
+          </View>
+        }
+        persistor={persistor}
+      >
+        <NavigationContainer>
+          <RootNavigator />
+        </NavigationContainer>
+      </PersistGate>
     </Provider>
   );
 }

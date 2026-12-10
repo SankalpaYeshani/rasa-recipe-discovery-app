@@ -44,78 +44,107 @@ export default function RecipeCard({
 }: RecipeCardProps) {
   // Local image and loading states.
   const [imageError, setImageError] = useState(false);
-  const [shouldFetchDetails, setShouldFetchDetails] = useState(false);
 
-  // Redux dispatch and favourite status.
+  // Store the user ID associated with an active save request.
+  const [pendingUserId, setPendingUserId] =
+    useState<number | null>(null);
+
+  // Retrieve the authenticated user's ID.
+  const userId = useAppSelector((state) => state.auth.userId);
+
+  // Access Redux dispatch.
   const dispatch = useAppDispatch();
 
+  // Check whether the recipe is saved by the current user.
   const isFavourite = useAppSelector((state) =>
     selectIsFavourite(state, recipe.idMeal)
   );
 
-  // Fetch complete recipe information only when a preview recipe
-  // needs to be added to favourites.
+  // Fetch complete recipe information only when required.
   const {
     currentData,
     isFetching,
     isError,
   } = useGetRecipeDetailsQuery(recipe.idMeal, {
-    skip: !shouldFetchDetails,
+    skip: pendingUserId === null,
   });
 
   // Complete recipe information returned by TheMealDB.
   const completeRecipe = currentData?.meals?.[0];
 
-  // Add the complete recipe to Redux after it has been fetched.
+  // Save complete recipe information after retrieving it.
   useEffect(() => {
-    if (!shouldFetchDetails || !completeRecipe) {
+    if (pendingUserId === null || !completeRecipe) {
       return;
     }
 
-    dispatch(addFavourite(completeRecipe));
-    setShouldFetchDetails(false);
-  }, [completeRecipe, dispatch, shouldFetchDetails]);
+    // Save the recipe for the user who initiated the request.
+    dispatch(
+      addFavourite({
+        userId: pendingUserId,
+        recipe: completeRecipe,
+      })
+    );
 
-  // Show an error if the complete recipe could not be retrieved.
+    setPendingUserId(null);
+  }, [completeRecipe, dispatch, pendingUserId]);
+
+  // Display an error if complete recipe information cannot be retrieved.
   useEffect(() => {
-    if (shouldFetchDetails && isError) {
-      setShouldFetchDetails(false);
+    if (pendingUserId !== null && isError) {
+      setPendingUserId(null);
 
       Alert.alert(
         "Unable to save recipe",
         "Please check your internet connection and try again."
       );
     }
-  }, [shouldFetchDetails, isError]);
+  }, [pendingUserId, isError]);
 
   // Handle favourite button presses.
   const handleFavouritePress = () => {
-    // Prevent another request while recipe details are loading.
-    if (isFetching) {
+    // Do not allow favourite actions without an authenticated user.
+    if (userId === null) {
       return;
     }
 
-    // Use a custom handler when one is provided.
-    // The Saved screen uses this for its removal confirmation.
+    // Use the custom handler for Saved screen confirmation.
     if (onFavouritePress) {
       onFavouritePress();
       return;
     }
 
+    // Prevent another request while recipe details are loading.
+    if (pendingUserId !== null || isFetching) {
+      return;
+    }
+
     if (isFavourite) {
-      // Remove an already-saved recipe.
-      dispatch(removeFavourite(recipe.idMeal));
+      // Remove the recipe from the current user's favourites.
+      dispatch(
+        removeFavourite({
+          userId,
+          recipeId: recipe.idMeal,
+        })
+      );
+
       return;
     }
 
     // A saved recipe already contains complete information.
     if ("strInstructions" in recipe) {
-      dispatch(addFavourite(recipe as FavouriteRecipe));
+      dispatch(
+        addFavourite({
+          userId,
+          recipe: recipe as FavouriteRecipe,
+        })
+      );
+
       return;
     }
 
-    // A preview recipe needs its full details before saving.
-    setShouldFetchDetails(true);
+    // Retrieve complete details before saving a preview recipe.
+    setPendingUserId(userId);
   };
 
   // Reset image error state when the displayed recipe changes.
@@ -126,12 +155,18 @@ export default function RecipeCard({
   // Choose the category or area label.
   const recipeCategory =
     "strCategory" in recipe &&
-      typeof recipe.strCategory === "string"
+    typeof recipe.strCategory === "string"
       ? recipe.strCategory
       : undefined;
 
   const categoryLabel: string | undefined =
     category || recipe.strArea || recipeCategory;
+
+  // Check whether the favourite button should be disabled.
+  const isFavouriteButtonDisabled =
+    userId === null ||
+    pendingUserId !== null ||
+    isFetching;
 
   return (
     <View style={styles.card}>
@@ -166,7 +201,7 @@ export default function RecipeCard({
         <Pressable
           style={styles.favouriteButton}
           onPress={handleFavouritePress}
-          disabled={isFetching}
+          disabled={isFavouriteButtonDisabled}
           accessibilityRole="button"
           accessibilityLabel={
             isFavourite
@@ -175,10 +210,10 @@ export default function RecipeCard({
           }
           accessibilityState={{
             selected: isFavourite,
-            disabled: isFetching,
+            disabled: isFavouriteButtonDisabled,
           }}
         >
-          {isFetching ? (
+          {pendingUserId !== null || isFetching ? (
             <ActivityIndicator
               size="small"
               color="#EF493D"
