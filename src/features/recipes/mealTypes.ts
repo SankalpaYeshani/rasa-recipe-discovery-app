@@ -1,4 +1,3 @@
-
 // Recipe categories
 export interface MealCategory {
   idCategory: string;
@@ -12,6 +11,8 @@ export interface MealPreview {
   idMeal: string;
   strMeal: string;
   strMealThumb: string;
+  strArea?: string | null;
+  strCountry?: string | null;
 }
 
 // Complete recipe information
@@ -19,6 +20,7 @@ export interface MealDetails extends MealPreview {
   strMealAlternate: string | null;
   strCategory: string;
   strArea: string;
+  strCountry?: string | null;
   strInstructions: string;
   strTags: string | null;
   strYoutube: string | null;
