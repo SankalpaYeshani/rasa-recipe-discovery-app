@@ -1,0 +1,579 @@
+
+import React, { useEffect, useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  ScrollView,
+  ActivityIndicator,
+  StyleSheet,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+
+import type { HomeStackParamList } from "../../../navigation/types";
+
+import {
+  useGetCategoriesQuery,
+  useGetRecipesByCategoryQuery,
+  useSearchRecipesQuery,
+} from "../mealsApi";
+
+import type { MealPreview } from "../mealTypes";
+import RecipeCard from "../components/RecipeCard";
+
+type Props = NativeStackScreenProps<
+  HomeStackParamList,
+  "SearchResults"
+>;
+
+export default function SearchResultsScreen({
+  navigation,
+}: Props) {
+
+  // Search input
+  const [searchText, setSearchText] = useState("");
+
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(
+    null
+  );
+
+  const [allCategoriesSelected, setAllCategoriesSelected] =
+    useState(true);
+
+  // Debounced search input
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  const normalizedSearch = searchText.trim();
+
+  // Debounce search input to prevent unnecessary API requests.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(normalizedSearch);
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [normalizedSearch]);
+
+  const isSearchPending = normalizedSearch !== debouncedSearch;
+
+  // Retrieve available categories.
+  const {
+    data: categoriesData,
+    isLoading: categoriesLoading,
+    isError: categoriesError,
+    refetch: refetchCategories,
+  } = useGetCategoriesQuery();
+
+  const categories = categoriesData?.categories ?? [];
+
+  // Determine the active category.
+  // Explicitly selecting All disables category filtering.
+  const activeCategory = allCategoriesSelected
+    ? null
+    : selectedCategory ?? categories[0]?.strCategory ?? null;
+
+  // Search recipes by name.
+  const {
+    currentData: searchData,
+    isFetching: searchFetching,
+    isError: searchError,
+    refetch: refetchSearch,
+  } = useSearchRecipesQuery(debouncedSearch, {
+    skip: !debouncedSearch || isSearchPending,
+  });
+
+  // Retrieve category recipes only when there is no active search.
+  const {
+    currentData: categoryData,
+    isFetching: categoryFetching,
+    isError: categoryError,
+    refetch: refetchCategory,
+  } = useGetRecipesByCategoryQuery(activeCategory ?? "", {
+    skip: Boolean(normalizedSearch) || !activeCategory,
+  });
+
+  // Search results
+  const searchRecipes = searchData?.meals ?? [];
+
+  // Filter search results by the selected category.
+  const filteredSearchRecipes = searchRecipes.filter((recipe) => {
+    // All means no category restriction.
+    if (allCategoriesSelected || !activeCategory) {
+      return true;
+    }
+
+    return (
+      recipe.strCategory?.toLowerCase() ===
+      activeCategory.toLowerCase()
+    );
+  });
+
+  // Display search results or category results.
+  const recipes: MealPreview[] = normalizedSearch
+    ? filteredSearchRecipes
+    : categoryData?.meals ?? [];
+
+  // Loading state
+  const isLoading =
+    isSearchPending ||
+    (normalizedSearch
+      ? searchFetching
+      : categoryFetching || (!activeCategory && categoriesLoading));
+
+  // Error state
+  const isError = normalizedSearch ? searchError : categoryError;
+
+  // Handle category selection.
+  const handleCategorySelect = (category: string | null) => {
+    if (category === null) {
+      setAllCategoriesSelected(true);
+      setSelectedCategory(null);
+      return;
+    }
+
+    setAllCategoriesSelected(false);
+    setSelectedCategory(category);
+  };
+
+  // Retry failed requests.
+  const handleRetry = () => {
+    if (normalizedSearch) {
+      refetchSearch();
+    } else if (activeCategory) {
+      refetchCategory();
+    }
+  };
+
+  // Open recipe details.
+  const handleOpenRecipe = (recipe: MealPreview) => {
+    navigation.navigate("RecipeDetails", {
+      recipeId: recipe.idMeal,
+    });
+  };
+
+  // Restore the original category and clear the search.
+  const handleResetSearch = () => {
+    setSearchText("");
+    setSelectedCategory(null);
+    setAllCategoriesSelected(true);
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <Pressable
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+            accessibilityRole="button"
+            accessibilityLabel="Back to Discover"
+          >
+            <Text style={styles.backIcon}>‹</Text>
+          </Pressable>
+
+          <Text style={styles.heading}>Search Recipes</Text>
+        </View>
+
+        {/* Search Input */}
+        <View style={styles.searchContainer}>
+          <Text style={styles.searchIcon}>⌕</Text>
+
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search recipes by name"
+            placeholderTextColor="#746B63"
+            value={searchText}
+            onChangeText={setSearchText}
+            autoCorrect={false}
+            returnKeyType="search"
+            accessibilityLabel="Search recipes by name"
+          />
+
+          {searchText.length > 0 && (
+            <Pressable
+              onPress={() => setSearchText("")}
+              style={styles.clearButton}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+            >
+              <Text style={styles.clearText}>×</Text>
+            </Pressable>
+          )}
+        </View>
+
+        {/* Category Chips */}
+        {categoriesLoading ? (
+          <View style={styles.categoryLoading}>
+            <ActivityIndicator size="small" color="#F79A19" />
+          </View>
+        ) : categoriesError ? (
+          <View style={styles.categoryError}>
+            <Text style={styles.errorText}>
+              Unable to load categories.
+            </Text>
+
+            <Pressable
+              style={styles.retryButton}
+              onPress={refetchCategories}
+            >
+              <Text style={styles.retryText}>Try Again</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <ScrollView
+            horizontal
+            style={styles.categoryScroll}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.categoryList}
+          >
+            {/* All Category */}
+            <Pressable
+              style={[
+                styles.categoryChip,
+                allCategoriesSelected
+                  ? styles.selectedChip
+                  : styles.defaultChip,
+              ]}
+              onPress={() => handleCategorySelect(null)}
+              accessibilityRole="button"
+              accessibilityState={{
+                selected: allCategoriesSelected,
+              }}
+            >
+              <Text style={styles.categoryText}>All</Text>
+            </Pressable>
+
+            {/* Available Categories */}
+            {categories.map((category) => {
+              const isSelected =
+                !allCategoriesSelected &&
+                activeCategory === category.strCategory;
+
+              return (
+                <Pressable
+                  key={category.idCategory}
+                  style={[
+                    styles.categoryChip,
+                    isSelected
+                      ? styles.selectedChip
+                      : styles.defaultChip,
+                  ]}
+                  onPress={() =>
+                    handleCategorySelect(category.strCategory)
+                  }
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                >
+                  <Text style={styles.categoryText}>
+                    {category.strCategory}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
+
+        {/* Results Count */}
+        {!isLoading &&
+          !isError &&
+          (normalizedSearch || activeCategory) && (
+            <View style={styles.resultsHeader}>
+              <Text style={styles.resultsText}>
+                {recipes.length}{" "}
+                {recipes.length === 1 ? "recipe" : "recipes"} found
+                {normalizedSearch
+                  ? ` for "${normalizedSearch}"`
+                  : activeCategory
+                    ? ` in ${activeCategory}`
+                    : ""}
+              </Text>
+            </View>
+          )}
+
+        {/* Loading State */}
+        {isLoading ? (
+          <View style={styles.stateContainer}>
+            <ActivityIndicator
+              size="large"
+              color="#F79A19"
+            />
+
+            <Text style={styles.stateMessage}>
+              Finding something delicious...
+            </Text>
+          </View>
+        ) : isError ? (
+          /* Error State */
+          <View style={styles.stateCard}>
+            <Text style={styles.stateIcon}>☁</Text>
+
+            <Text style={styles.stateTitle}>
+              Could not load recipes
+            </Text>
+
+            <Text style={styles.stateMessage}>
+              Please check your connection and try again.
+            </Text>
+
+            <Pressable
+              style={styles.retryButton}
+              onPress={handleRetry}
+            >
+              <Text style={styles.retryText}>Try Again</Text>
+            </Pressable>
+          </View>
+        ) : !normalizedSearch && allCategoriesSelected ? (
+          /* All Selected Without Search */
+          <View style={styles.stateCard}>
+            <Text style={styles.stateIcon}>⌕</Text>
+
+            <Text style={styles.stateTitle}>
+              Explore all recipes
+            </Text>
+
+            <Text style={styles.stateMessage}>
+              Search for a recipe by name or select a category
+              to discover delicious recipes.
+            </Text>
+          </View>
+        ) : recipes.length === 0 ? (
+          /* Empty Search or Category Results */
+          <View style={styles.stateCard}>
+            <Text style={styles.stateIcon}>⌕</Text>
+
+            <Text style={styles.stateTitle}>
+              No recipes found
+            </Text>
+
+            <Text style={styles.stateMessage}>
+              Try another search or select a different category.
+            </Text>
+
+            <Pressable
+              style={styles.retryButton}
+              onPress={handleResetSearch}
+            >
+              <Text style={styles.retryText}>
+                Reset Search
+              </Text>
+            </Pressable>
+          </View>
+        ) : (
+          /* Recipe Results Grid */
+          <View style={styles.recipeGrid}>
+            {recipes.map((recipe) => (
+              <View
+                key={recipe.idMeal}
+                style={styles.recipeCardWrapper}
+              >
+                <RecipeCard
+                  recipe={recipe}
+                  category={
+                    normalizedSearch
+                      ? "Search result"
+                      : activeCategory ?? undefined
+                  }
+                  onPress={() => handleOpenRecipe(recipe)}
+                />
+              </View>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#FFF8EC",
+  },
+  container: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 32,
+    gap: 12,
+  },
+
+  // Header
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  backButton: {
+    width: 44,
+    height: 44,
+    justifyContent: "center",
+    alignItems: "center",
+    marginLeft: -8,
+    borderRadius: 22,
+  },
+  backIcon: {
+    fontSize: 34,
+    color: "#34251F",
+    lineHeight: 38,
+  },
+  heading: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: "700",
+    color: "#34251F",
+  },
+
+  // Search
+  searchContainer: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E9DED1",
+    borderRadius: 16,
+  },
+  searchIcon: {
+    fontSize: 25,
+    color: "#746B63",
+    marginRight: 12,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
+    color: "#34251F",
+    paddingVertical: 10,
+  },
+  clearButton: {
+    width: 36,
+    height: 36,
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: 18,
+  },
+  clearText: {
+    fontSize: 25,
+    color: "#746B63",
+  },
+
+  // Categories
+  categoryScroll: {
+    flexGrow: 0,
+  },
+  categoryList: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 4,
+  },
+  categoryChip: {
+    minHeight: 40,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    borderRadius: 30,
+    borderWidth: 1,
+  },
+  selectedChip: {
+    backgroundColor: "#F79A19",
+    borderColor: "#F79A19",
+  },
+  defaultChip: {
+    backgroundColor: "#FFFFFF",
+    borderColor: "#E9DED1",
+  },
+  categoryText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#34251F",
+  },
+  categoryLoading: {
+    height: 24,
+    justifyContent: "center",
+    alignItems: "flex-start",
+  },
+  categoryError: {
+    alignItems: "center",
+    gap: 8,
+  },
+
+  // Results
+  resultsHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  resultsText: {
+    fontSize: 13,
+    color: "#746B63",
+  },
+  recipeGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 16,
+  },
+  recipeCardWrapper: {
+    width: "48%",
+    minHeight: 190,
+  },
+
+  // Loading, error and empty states
+  stateContainer: {
+    minHeight: 180,
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 12,
+  },
+  stateCard: {
+    minHeight: 220,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E9DED1",
+    borderRadius: 20,
+    gap: 10,
+  },
+  stateIcon: {
+    fontSize: 36,
+    color: "#746B63",
+  },
+  stateTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#34251F",
+    textAlign: "center",
+  },
+  stateMessage: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: "#746B63",
+    textAlign: "center",
+  },
+  errorText: {
+    fontSize: 13,
+    color: "#CF0F0F",
+  },
+  retryButton: {
+    minHeight: 44,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    backgroundColor: "#F79A19",
+    borderRadius: 10,
+  },
+  retryText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#34251F",
+  },
+});

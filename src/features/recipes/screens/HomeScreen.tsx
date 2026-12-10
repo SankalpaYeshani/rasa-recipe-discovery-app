@@ -3,7 +3,6 @@ import React, { useState } from "react";
 import {
   View,
   Text,
-  TextInput,
   ScrollView,
   Pressable,
   Image,
@@ -125,17 +124,18 @@ export default function HomeScreen({ navigation }: Props) {
         </View>
 
         {/* B. Recipe Search Bar */}
-        <View style={styles.searchContainer}>
+        <Pressable
+          style={styles.searchContainer}
+          onPress={() => navigation.navigate("SearchResults")}
+          accessibilityRole="button"
+          accessibilityLabel="Search recipes or ingredients"
+        >
           <Text style={styles.searchIcon}>⌕</Text>
 
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search recipes or ingredients"
-            placeholderTextColor="#746B63"
-            editable={false}
-            accessibilityLabel="Search recipes or ingredients"
-          />
-        </View>
+          <Text style={styles.searchInput}>
+            Search recipes or ingredients
+          </Text>
+        </Pressable>
 
         {/* C. Today's Pick */}
         <View style={styles.section}>

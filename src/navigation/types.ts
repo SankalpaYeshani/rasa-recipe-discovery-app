@@ -11,10 +11,12 @@ export type AuthStackParamList = {
 // Home navigation
 export type HomeStackParamList = {
   HomeMain: undefined;
+  SearchResults: undefined;
   RecipeDetails: {
     recipeId: string;
   };
 };
+
 
 // Favourites navigation
 export type FavouritesStackParamList = {

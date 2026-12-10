@@ -4,6 +4,7 @@ import type { HomeStackParamList } from "./types";
 
 import HomeScreen from "../features/recipes/screens/HomeScreen";
 import RecipeDetailsScreen from "../features/recipes/screens/RecipeDetailsScreen";
+import SearchResultsScreen from "../features/recipes/screens/SearchResultsScreen";
 
 const HomeStack = createNativeStackNavigator<HomeStackParamList>();
 
@@ -17,6 +18,10 @@ export default function HomeStackNavigator() {
       <HomeStack.Screen
         name="RecipeDetails"
         component={RecipeDetailsScreen}
+      />
+      <HomeStack.Screen
+        name="SearchResults"
+        component={SearchResultsScreen}
       />
     </HomeStack.Navigator>
   );
