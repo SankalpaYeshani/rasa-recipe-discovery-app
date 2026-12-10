@@ -1,16 +1,18 @@
 
 import { configureStore } from "@reduxjs/toolkit";
-
 import authReducer from "../features/auth/authSlice";
 import { mealsApi } from "../features/recipes/mealsApi";
+import favouritesReducer from "../features/favourites/favouritesSlice";
 
 export const store = configureStore({
   reducer: {
-    auth: authReducer,
+  auth: authReducer,
 
-    // RTK Query API reducer
-    [mealsApi.reducerPath]: mealsApi.reducer,
-  },
+  favourites: favouritesReducer,
+
+  // RTK Query API reducer
+  [mealsApi.reducerPath]: mealsApi.reducer,
+},
 
   // RTK Query middleware handles API requests and caching.
   middleware: (getDefaultMiddleware) =>
