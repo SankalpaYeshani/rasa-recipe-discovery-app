@@ -9,19 +9,12 @@ import {
   Image,
   ActivityIndicator,
   StyleSheet,
-  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { HomeStackParamList } from "../../../navigation/types";
 
-import {
-  useAppDispatch,
-  useAppSelector,
-} from "../../../store/hooks";
-
-import { logout } from "../../auth/authSlice";
-import { removeAuthSession } from "../../auth/authStorage";
+import { useAppSelector } from "../../../store/hooks";
 
 import {
   useGetCategoriesQuery,
@@ -35,14 +28,11 @@ import RecipeCard from "../components/RecipeCard";
 type Props = NativeStackScreenProps<HomeStackParamList, "HomeMain">;
 
 export default function HomeScreen({ navigation }: Props) {
-  const dispatch = useAppDispatch();
 
   // Retrieve the authenticated user's first name.
   const firstName = useAppSelector(
     (state) => state.auth.firstName
   );
-
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const [selectedCategory, setSelectedCategory] = useState<
     string | null
@@ -114,23 +104,6 @@ export default function HomeScreen({ navigation }: Props) {
     setSelectedCategory(category);
   };
 
-  // Handle logout.
-  const handleLogout = async () => {
-    setIsLoggingOut(true);
-
-    try {
-      await removeAuthSession();
-      dispatch(logout());
-    } catch {
-      Alert.alert(
-        "Logout failed",
-        "Unable to remove your saved session. Please try again."
-      );
-
-      setIsLoggingOut(false);
-    }
-  };
-
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <ScrollView
@@ -149,16 +122,6 @@ export default function HomeScreen({ navigation }: Props) {
               What are we cooking today?
             </Text>
           </View>
-
-          <Pressable
-            style={styles.logoutButton}
-            onPress={handleLogout}
-            disabled={isLoggingOut}
-          >
-            <Text style={styles.logoutText}>
-              {isLoggingOut ? "..." : "Log out"}
-            </Text>
-          </Pressable>
         </View>
 
         {/* B. Recipe Search Bar */}
@@ -431,7 +394,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 30,
+    paddingTop: 16,
     paddingBottom: 32,
     gap: 24,
   },
@@ -457,17 +420,6 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: "#746B63",
     marginTop: 4,
-  },
-  logoutButton: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: 10,
-    borderRadius: 10,
-  },
-  logoutText: {
-    color: "#EF493D",
-    fontSize: 13,
-    fontWeight: "600",
   },
 
   // Search

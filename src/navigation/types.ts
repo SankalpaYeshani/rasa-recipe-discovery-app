@@ -1,3 +1,4 @@
+
 import type { NavigatorScreenParams } from "@react-navigation/native";
 
 // Authentication navigation
@@ -23,10 +24,16 @@ export type FavouritesStackParamList = {
   };
 };
 
+// Profile navigation
+export type ProfileStackParamList = {
+  ProfileMain: undefined;
+};
+
 // Bottom tab navigation
 export type MainTabParamList = {
   Home: NavigatorScreenParams<HomeStackParamList>;
   Favourites: NavigatorScreenParams<FavouritesStackParamList>;
+  Profile: NavigatorScreenParams<ProfileStackParamList>;
 };
 
 // Root navigation

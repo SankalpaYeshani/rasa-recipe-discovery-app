@@ -1,10 +1,12 @@
 
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { Feather } from "@expo/vector-icons";
 
 import type { MainTabParamList } from "./types";
 
 import HomeStackNavigator from "./HomeStackNavigator";
 import FavouritesStackNavigator from "./FavouritesStackNavigator";
+import ProfileStackNavigator from "./ProfileStackNavigator";
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -28,19 +30,39 @@ export default function MainTabNavigator() {
         },
       }}
     >
+      {/* Discover Tab */}
       <Tab.Screen
         name="Home"
         component={HomeStackNavigator}
         options={{
-          title: "Home",
+          tabBarLabel: "Discover",
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="compass" size={size} color={color} />
+          ),
         }}
       />
 
+      {/* Saved Tab */}
       <Tab.Screen
         name="Favourites"
         component={FavouritesStackNavigator}
         options={{
-          title: "Favourites",
+          tabBarLabel: "Saved",
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="heart" size={size} color={color} />
+          ),
+        }}
+      />
+
+      {/* Profile Tab */}
+      <Tab.Screen
+        name="Profile"
+        component={ProfileStackNavigator}
+        options={{
+          tabBarLabel: "Profile",
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="user" size={size} color={color} />
+          ),
         }}
       />
     </Tab.Navigator>
