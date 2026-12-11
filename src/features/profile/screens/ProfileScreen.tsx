@@ -279,6 +279,12 @@ function createStyles(theme: AppTheme) {
       justifyContent: "space-between",
       gap: 12,
     },
+    modalCloseButton: {
+      width: 48,
+      height: 48,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     modalTitle: {
       fontSize: 18,
       lineHeight: 24,
@@ -496,6 +502,8 @@ export default function ProfileScreen() {
       style={styles.settingsRow}
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityHint={`Opens ${title.toLowerCase()}`}
     >
       <View style={styles.settingsRowLeft}>
         <Feather
@@ -572,7 +580,10 @@ export default function ProfileScreen() {
         {/* Profile Loading and Error States */}
         {isLoading && (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator color={theme.colors.primary} />
+            <ActivityIndicator
+              color={theme.colors.primary}
+              accessibilityLabel="Loading account information"
+            />
 
             <Text style={styles.helperText}>
               Loading account information...
@@ -582,13 +593,19 @@ export default function ProfileScreen() {
 
         {profileError && !isLoading && (
           <View style={styles.errorContainer}>
-            <Text style={styles.errorText}>
+            <Text
+              style={styles.errorText}
+              accessibilityRole="alert"
+            >
               Unable to retrieve the latest account information.
             </Text>
 
             <Pressable
+              hitSlop={9}
               onPress={handleRetry}
               style={styles.retryButton}
+              accessibilityRole="button"
+              accessibilityLabel="Retry loading account information"
             >
               <Text style={styles.retryText}>Try Again</Text>
             </Pressable>
@@ -612,6 +629,7 @@ export default function ProfileScreen() {
 
             <View style={styles.themeSelector}>
               <Pressable
+                hitSlop={{ top: 3, bottom: 3 }}
                 style={[
                   styles.themeOption,
                   mode === "light" && {
@@ -621,6 +639,7 @@ export default function ProfileScreen() {
                 onPress={() => handleThemeChange("light")}
                 accessibilityRole="button"
                 accessibilityLabel="Light Mode"
+                accessibilityHint="Switches the application to Light Mode"
                 accessibilityState={{
                   selected: mode === "light",
                 }}
@@ -651,6 +670,7 @@ export default function ProfileScreen() {
               </Pressable>
 
               <Pressable
+                hitSlop={{ top: 3, bottom: 3 }}
                 style={[
                   styles.themeOption,
                   mode === "dark" && {
@@ -660,6 +680,7 @@ export default function ProfileScreen() {
                 onPress={() => handleThemeChange("dark")}
                 accessibilityRole="button"
                 accessibilityLabel="Dark Mode"
+                accessibilityHint="Switches the application to Dark Mode"
                 accessibilityState={{
                   selected: mode === "dark",
                 }}
@@ -719,6 +740,8 @@ export default function ProfileScreen() {
             style={styles.logoutButton}
             onPress={() => setShowLogoutModal(true)}
             accessibilityRole="button"
+            accessibilityLabel="Log out"
+            accessibilityHint="Opens the logout confirmation dialog"
           >
             <Feather
               name="log-out"
@@ -738,17 +761,25 @@ export default function ProfileScreen() {
         animationType="fade"
         onRequestClose={() => setActiveInfoModal(null)}
       >
-        <View style={styles.modalOverlay}>
+        <View
+          style={styles.modalOverlay}
+          accessibilityViewIsModal
+        >
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>
+              <Text
+                style={styles.modalTitle}
+                accessibilityRole="header"
+              >
                 {activeInfoModal === "account"
                   ? "Account Information"
                   : "Application Information"}
               </Text>
 
               <Pressable
+                style={styles.modalCloseButton}
                 onPress={() => setActiveInfoModal(null)}
+                accessibilityRole="button"
                 accessibilityLabel="Close dialog"
               >
                 <Feather
@@ -815,8 +846,11 @@ export default function ProfileScreen() {
             )}
 
             <Pressable
+              hitSlop={2}
               style={styles.closeButton}
               onPress={() => setActiveInfoModal(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Close information dialog"
             >
               <Text style={styles.closeButtonText}>Close</Text>
             </Pressable>
@@ -835,9 +869,15 @@ export default function ProfileScreen() {
           }
         }}
       >
-        <View style={styles.modalOverlay}>
+        <View
+          style={styles.modalOverlay}
+          accessibilityViewIsModal
+        >
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>
+            <Text
+              style={styles.modalTitle}
+              accessibilityRole="header"
+            >
               Log out of Rasa?
             </Text>
 
@@ -847,9 +887,15 @@ export default function ProfileScreen() {
 
             <View style={styles.modalActions}>
               <Pressable
+                hitSlop={2}
                 style={styles.cancelButton}
                 onPress={() => setShowLogoutModal(false)}
                 disabled={isLoggingOut}
+                accessibilityRole="button"
+                accessibilityLabel="Cancel logout"
+                accessibilityState={{
+                  disabled: isLoggingOut,
+                }}
               >
                 <Text style={styles.cancelButtonText}>
                   Cancel
@@ -857,12 +903,21 @@ export default function ProfileScreen() {
               </Pressable>
 
               <Pressable
+                hitSlop={2}
                 style={[
                   styles.confirmLogoutButton,
                   isLoggingOut && styles.disabledButton,
                 ]}
                 onPress={handleLogout}
                 disabled={isLoggingOut}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isLoggingOut ? "Logging out" : "Confirm logout"
+                }
+                accessibilityState={{
+                  disabled: isLoggingOut,
+                  busy: isLoggingOut,
+                }}
               >
                 <Text style={styles.confirmLogoutText}>
                   {isLoggingOut ? "Logging Out..." : "Log Out"}

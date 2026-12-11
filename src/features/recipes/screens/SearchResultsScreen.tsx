@@ -165,11 +165,12 @@ function createStyles(theme: AppTheme) {
       color: colors.textSecondary,
     },
     refreshWarning: {
+      minHeight: 48,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
       gap: 8,
-      padding: 10,
+      paddingHorizontal: 10,
       backgroundColor: colors.tint,
       borderRadius: 10,
     },
@@ -177,6 +178,12 @@ function createStyles(theme: AppTheme) {
       flex: 1,
       fontSize: 12,
       color: colors.textSecondary,
+    },
+    refreshRetryButton: {
+      minWidth: 48,
+      minHeight: 48,
+      justifyContent: "center",
+      alignItems: "center",
     },
     refreshRetryText: {
       fontSize: 12,
@@ -408,10 +415,12 @@ export default function SearchResultsScreen({
         {/* Header */}
         <View style={styles.header}>
           <Pressable
+            hitSlop={2}
             style={styles.backButton}
             onPress={() => navigation.goBack()}
             accessibilityRole="button"
             accessibilityLabel="Back to Discover"
+            accessibilityHint="Returns to the Discover screen"
           >
             <Text style={styles.backIcon}>‹</Text>
           </Pressable>
@@ -432,14 +441,17 @@ export default function SearchResultsScreen({
             autoCorrect={false}
             returnKeyType="search"
             accessibilityLabel="Search recipes by name"
+            accessibilityHint="Enter a recipe name to find matching recipes"
           />
 
           {searchText.length > 0 && (
             <Pressable
+              hitSlop={6}
               onPress={() => setSearchText("")}
               style={styles.clearButton}
               accessibilityRole="button"
               accessibilityLabel="Clear search"
+              accessibilityHint="Removes the current search text"
             >
               <Text style={styles.clearText}>×</Text>
             </Pressable>
@@ -461,8 +473,11 @@ export default function SearchResultsScreen({
             </Text>
 
             <Pressable
+              hitSlop={2}
               style={styles.retryButton}
               onPress={refetchCategories}
+              accessibilityRole="button"
+              accessibilityLabel="Retry loading categories"
             >
               <Text style={styles.retryText}>Try Again</Text>
             </Pressable>
@@ -476,6 +491,7 @@ export default function SearchResultsScreen({
           >
             {/* All Category */}
             <Pressable
+              hitSlop={4}
               style={[
                 styles.categoryChip,
                 allCategoriesSelected
@@ -484,6 +500,7 @@ export default function SearchResultsScreen({
               ]}
               onPress={() => handleCategorySelect(null)}
               accessibilityRole="button"
+              accessibilityLabel="Show all categories"
               accessibilityState={{
                 selected: allCategoriesSelected,
               }}
@@ -508,6 +525,7 @@ export default function SearchResultsScreen({
               return (
                 <Pressable
                   key={category.idCategory}
+                  hitSlop={4}
                   style={[
                     styles.categoryChip,
                     isSelected
@@ -518,6 +536,8 @@ export default function SearchResultsScreen({
                     handleCategorySelect(category.strCategory)
                   }
                   accessibilityRole="button"
+                  accessibilityLabel={`Select ${category.strCategory} category`}
+                  accessibilityHint="Filters recipes by this category"
                   accessibilityState={{ selected: isSelected }}
                 >
                   <Text
@@ -585,8 +605,11 @@ export default function SearchResultsScreen({
             </Text>
 
             <Pressable
+              hitSlop={2}
               style={styles.retryButton}
               onPress={handleRetry}
+              accessibilityRole="button"
+              accessibilityLabel="Retry loading recipes"
             >
               <Text style={styles.retryText}>Try Again</Text>
             </Pressable>
@@ -619,8 +642,12 @@ export default function SearchResultsScreen({
             </Text>
 
             <Pressable
+              hitSlop={2}
               style={styles.retryButton}
               onPress={handleResetSearch}
+              accessibilityRole="button"
+              accessibilityLabel="Reset search"
+              accessibilityHint="Clears the search and returns to all categories"
             >
               <Text style={styles.retryText}>
                 Reset Search
@@ -638,6 +665,7 @@ export default function SearchResultsScreen({
                 </Text>
 
                 <Pressable
+                  style={styles.refreshRetryButton}
                   onPress={handleRetry}
                   accessibilityRole="button"
                   accessibilityLabel="Retry refreshing recipes"

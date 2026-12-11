@@ -40,6 +40,7 @@ export default function MainTabNavigator() {
         headerShown: false,
         tabBarActiveTintColor: theme.colors.accent,
         tabBarInactiveTintColor: theme.colors.textSecondary,
+
         tabBarStyle: {
           backgroundColor: theme.colors.surface,
           borderTopColor: theme.colors.border,
@@ -47,6 +48,12 @@ export default function MainTabNavigator() {
           paddingBottom: 8,
           paddingTop: 6,
         },
+
+        tabBarItemStyle: {
+          minHeight: 48,
+          justifyContent: "center",
+        },
+
         tabBarLabelStyle: {
           fontSize: 12,
           fontWeight: "600",
@@ -59,6 +66,7 @@ export default function MainTabNavigator() {
         component={HomeStackNavigator}
         options={{
           tabBarLabel: "Discover",
+          tabBarAccessibilityLabel: "Discover recipes",
           tabBarIcon: ({ color, size }) => (
             <Feather name="compass" size={size} color={color} />
           ),
@@ -71,6 +79,7 @@ export default function MainTabNavigator() {
         component={FavouritesStackNavigator}
         options={{
           tabBarLabel: "Saved",
+          tabBarAccessibilityLabel: "Saved favourite recipes",
           tabBarIcon: ({ color, size }) => (
             <Feather name="heart" size={size} color={color} />
           ),
@@ -83,6 +92,7 @@ export default function MainTabNavigator() {
         component={ProfileStackNavigator}
         options={{
           tabBarLabel: "Profile",
+          tabBarAccessibilityLabel: "User profile and settings",
           tabBarIcon: ({ color, size }) => (
             <Feather name="user" size={size} color={color} />
           ),

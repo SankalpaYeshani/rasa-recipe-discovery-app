@@ -1,5 +1,5 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
 } from "react-native";
 
 import type { MealPreview } from "../mealTypes";
-import { useGetRecipeDetailsQuery } from "../mealsApi";
+import { useLazyGetRecipeDetailsQuery } from "../mealsApi";
 
 import ForkKnifeIcon from "../../../components/ForkKnifeIcon";
 import FavouriteHeart from "./FavouriteHeart";
@@ -124,6 +124,51 @@ function createStyles(theme: AppTheme) {
   });
 }
 
+interface RecipeCardImageProps {
+  recipe: MealPreview;
+  styles: ReturnType<typeof createStyles>;
+  iconColor: string;
+  onPress: () => void;
+}
+
+// Display a recipe image with a fallback when loading fails.
+function RecipeCardImage({
+  recipe,
+  styles,
+  iconColor,
+  onPress,
+}: RecipeCardImageProps) {
+  const [imageError, setImageError] = useState(false);
+
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.imagePressable,
+        pressed && styles.cardPressed,
+      ]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`View recipe ${recipe.strMeal}`}
+    >
+      {recipe.strMealThumb && !imageError ? (
+        <Image
+          source={{ uri: recipe.strMealThumb }}
+          style={styles.image}
+          resizeMode="cover"
+          onError={() => setImageError(true)}
+        />
+      ) : (
+        <View style={styles.imageFallback}>
+          <ForkKnifeIcon
+            size={24}
+            color={iconColor}
+          />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
 export default function RecipeCard({
   recipe,
   category,
@@ -136,9 +181,6 @@ export default function RecipeCard({
     () => createStyles(theme),
     [theme]
   );
-
-  // Local image and loading states.
-  const [imageError, setImageError] = useState(false);
 
   // Store the user ID associated with an active save request.
   const [pendingUserId, setPendingUserId] =
@@ -155,49 +197,12 @@ export default function RecipeCard({
     selectIsFavourite(state, recipe.idMeal)
   );
 
-  // Fetch complete recipe information only when required.
-  const {
-    currentData,
-    isFetching,
-    isError,
-  } = useGetRecipeDetailsQuery(recipe.idMeal, {
-    skip: pendingUserId === null,
-  });
-
-  // Complete recipe information returned by TheMealDB.
-  const completeRecipe = currentData?.meals?.[0];
-
-  // Save complete recipe information after retrieving it.
-  useEffect(() => {
-    if (pendingUserId === null || !completeRecipe) {
-      return;
-    }
-
-    // Save the recipe for the user who initiated the request.
-    dispatch(
-      addFavourite({
-        userId: pendingUserId,
-        recipe: completeRecipe,
-      })
-    );
-
-    setPendingUserId(null);
-  }, [completeRecipe, dispatch, pendingUserId]);
-
-  // Display an error if complete recipe information cannot be retrieved.
-  useEffect(() => {
-    if (pendingUserId !== null && isError) {
-      setPendingUserId(null);
-
-      Alert.alert(
-        "Unable to save recipe",
-        "Please check your internet connection and try again."
-      );
-    }
-  }, [pendingUserId, isError]);
+  // Fetch complete recipe details only when the user requests a favourite.
+  const [getRecipeDetails, { isFetching }] =
+    useLazyGetRecipeDetailsQuery();
 
   // Handle favourite button presses.
-  const handleFavouritePress = () => {
+  const handleFavouritePress = async () => {
     // Do not allow favourite actions without an authenticated user.
     if (userId === null) {
       return;
@@ -240,17 +245,41 @@ export default function RecipeCard({
 
     // Retrieve complete details before saving a preview recipe.
     setPendingUserId(userId);
-  };
 
-  // Reset image error state when the displayed recipe changes.
-  useEffect(() => {
-    setImageError(false);
-  }, [recipe.idMeal]);
+    try {
+      const response = await getRecipeDetails(
+        recipe.idMeal
+      ).unwrap();
+
+      const completeRecipe = response.meals?.[0];
+
+      // Ensure complete recipe information is available.
+      if (!completeRecipe) {
+        throw new Error("Recipe details are unavailable.");
+      }
+
+      // Save the complete recipe for the user who initiated the request.
+      dispatch(
+        addFavourite({
+          userId,
+          recipe: completeRecipe,
+        })
+      );
+    } catch {
+      Alert.alert(
+        "Unable to save recipe",
+        "Please check your internet connection and try again."
+      );
+    } finally {
+      // Clear the pending state after the request finishes.
+      setPendingUserId(null);
+    }
+  };
 
   // Choose the category or area label.
   const recipeCategory =
     "strCategory" in recipe &&
-    typeof recipe.strCategory === "string"
+      typeof recipe.strCategory === "string"
       ? recipe.strCategory
       : undefined;
 
@@ -267,34 +296,17 @@ export default function RecipeCard({
     <View style={styles.card}>
       {/* Recipe Image */}
       <View style={styles.imageContainer}>
-        <Pressable
-          style={({ pressed }) => [
-            styles.imagePressable,
-            pressed && styles.cardPressed,
-          ]}
+        <RecipeCardImage
+          key={recipe.idMeal}
+          recipe={recipe}
+          styles={styles}
+          iconColor={theme.colors.textSecondary}
           onPress={onPress}
-          accessibilityRole="button"
-          accessibilityLabel={`View recipe ${recipe.strMeal}`}
-        >
-          {recipe.strMealThumb && !imageError ? (
-            <Image
-              source={{ uri: recipe.strMealThumb }}
-              style={styles.image}
-              resizeMode="cover"
-              onError={() => setImageError(true)}
-            />
-          ) : (
-            <View style={styles.imageFallback}>
-              <ForkKnifeIcon
-                size={24}
-                color={theme.colors.textSecondary}
-              />
-            </View>
-          )}
-        </Pressable>
+        />
 
         {/* Favourite Heart Button */}
         <Pressable
+          hitSlop={6}
           style={styles.favouriteButton}
           onPress={handleFavouritePress}
           disabled={isFavouriteButtonDisabled}

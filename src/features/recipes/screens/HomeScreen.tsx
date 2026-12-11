@@ -311,11 +311,12 @@ function createStyles(theme: AppTheme) {
 
     // Refresh Warning
     refreshWarning: {
+      minHeight: 48,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
       gap: 8,
-      padding: 10,
+      paddingHorizontal: 10,
       backgroundColor: colors.tint,
       borderRadius: 10,
     },
@@ -323,6 +324,12 @@ function createStyles(theme: AppTheme) {
       flex: 1,
       fontSize: 12,
       color: colors.textSecondary,
+    },
+    refreshRetryButton: {
+      minHeight: 48,
+      minWidth: 48,
+      justifyContent: "center",
+      alignItems: "center",
     },
     refreshRetryText: {
       fontSize: 12,
@@ -588,6 +595,7 @@ export default function HomeScreen({ navigation }: Props) {
           onPress={() => navigation.navigate("SearchResults")}
           accessibilityRole="button"
           accessibilityLabel="Search recipes or ingredients"
+          accessibilityHint="Opens recipe search"
         >
           <Text style={styles.searchIcon}>⌕</Text>
 
@@ -673,7 +681,7 @@ export default function HomeScreen({ navigation }: Props) {
                       style={[
                         styles.featuredDescription,
                         !hasFeaturedImage &&
-                        styles.featuredDescriptionFallback,
+                          styles.featuredDescriptionFallback,
                       ]}
                       numberOfLines={2}
                     >
@@ -702,8 +710,11 @@ export default function HomeScreen({ navigation }: Props) {
               </Text>
 
               <Pressable
+                hitSlop={4}
                 style={styles.retryButton}
                 onPress={refetchRecipes}
+                accessibilityRole="button"
+                accessibilityLabel="Retry loading today's pick"
               >
                 <Text style={styles.retryText}>Try Again</Text>
               </Pressable>
@@ -737,8 +748,11 @@ export default function HomeScreen({ navigation }: Props) {
               </Text>
 
               <Pressable
+                hitSlop={4}
                 style={styles.retryButton}
                 onPress={refetchCategories}
+                accessibilityRole="button"
+                accessibilityLabel="Retry loading recipe categories"
               >
                 <Text style={styles.retryText}>Try Again</Text>
               </Pressable>
@@ -763,6 +777,7 @@ export default function HomeScreen({ navigation }: Props) {
                 return (
                   <Pressable
                     key={category.idCategory}
+                    hitSlop={2}
                     style={[
                       styles.categoryChip,
                       isSelected
@@ -775,6 +790,8 @@ export default function HomeScreen({ navigation }: Props) {
                       handleCategorySelect(category.strCategory)
                     }
                     accessibilityRole="button"
+                    accessibilityLabel={`Select ${category.strCategory} category`}
+                    accessibilityHint="Filters the recipes by this category"
                     accessibilityState={{
                       selected: isSelected,
                     }}
@@ -826,6 +843,7 @@ export default function HomeScreen({ navigation }: Props) {
               </Text>
 
               <Pressable
+                style={styles.refreshRetryButton}
                 onPress={refetchRecipes}
                 accessibilityRole="button"
                 accessibilityLabel="Retry refreshing recipes"
@@ -854,8 +872,11 @@ export default function HomeScreen({ navigation }: Props) {
               </Text>
 
               <Pressable
+                hitSlop={4}
                 style={styles.retryButton}
                 onPress={refetchRecipes}
+                accessibilityRole="button"
+                accessibilityLabel="Retry loading recipes"
               >
                 <Text style={styles.retryText}>Try Again</Text>
               </Pressable>

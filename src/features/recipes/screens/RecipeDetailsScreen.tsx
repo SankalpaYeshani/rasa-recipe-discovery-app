@@ -1,5 +1,5 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -401,7 +401,7 @@ function createStyles(theme: AppTheme) {
 }
 
 // The screen can be opened from either the Home or Favourites stack.
-export default function RecipeDetailsScreen({
+function RecipeDetailsContent({
   route,
   navigation,
 }: Props) {
@@ -477,12 +477,6 @@ export default function RecipeDetailsScreen({
 
   // Track image loading errors.
   const [imageError, setImageError] = useState(false);
-
-  // Reset local UI state when the recipe changes.
-  useEffect(() => {
-    setCheckedIngredients({});
-    setImageError(false);
-  }, [recipeId]);
 
   // Extract ingredient and measurement pairs.
   const ingredients = meal
@@ -594,9 +588,11 @@ export default function RecipeDetailsScreen({
           </Text>
 
           <Pressable
+            hitSlop={1}
             style={styles.retryButton}
             onPress={refetch}
             accessibilityRole="button"
+            accessibilityLabel="Try loading the recipe again"
           >
             <Text style={styles.retryText}>
               Try Again
@@ -604,8 +600,11 @@ export default function RecipeDetailsScreen({
           </Pressable>
 
           <Pressable
+            hitSlop={4}
             style={styles.backTextButton}
             onPress={() => navigation.goBack()}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
           >
             <Text style={styles.backText}>
               Go Back
@@ -634,13 +633,16 @@ export default function RecipeDetailsScreen({
           </Text>
 
           <Text style={styles.stateMessage}>
-            We couldn't find the requested recipe.
+            We couldn&apos;t find the requested recipe.
             It may no longer be available.
           </Text>
 
           <Pressable
+            hitSlop={1}
             style={styles.backButtonLarge}
             onPress={() => navigation.goBack()}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
           >
             <Text style={styles.backButtonText}>
               Go Back
@@ -690,6 +692,7 @@ export default function RecipeDetailsScreen({
           <View style={styles.heroHeader}>
             {/* Back Button */}
             <Pressable
+              hitSlop={2}
               style={styles.heroActionButton}
               onPress={() => navigation.goBack()}
               accessibilityRole="button"
@@ -706,6 +709,7 @@ export default function RecipeDetailsScreen({
             <View style={styles.heroActions}>
               {/* Favourite Button */}
               <Pressable
+                hitSlop={2}
                 style={styles.heroActionButton}
                 onPress={handleToggleFavourite}
                 accessibilityRole="button"
@@ -728,6 +732,7 @@ export default function RecipeDetailsScreen({
 
               {/* Share Button */}
               <Pressable
+                hitSlop={2}
                 style={styles.heroActionButton}
                 onPress={handleShare}
                 accessibilityRole="button"
@@ -819,6 +824,7 @@ export default function RecipeDetailsScreen({
                         handleIngredientToggle(item.ingredient)
                       }
                       accessibilityRole="checkbox"
+                      accessibilityLabel={item.ingredient}
                       accessibilityState={{
                         checked: isChecked,
                       }}
@@ -915,6 +921,7 @@ export default function RecipeDetailsScreen({
                     handleOpenLink(meal.strSource!)
                   }
                   accessibilityRole="link"
+                  accessibilityLabel="View original recipe"
                 >
                   <Feather
                     name="external-link"
@@ -935,6 +942,7 @@ export default function RecipeDetailsScreen({
                     handleOpenLink(meal.strYoutube!)
                   }
                   accessibilityRole="link"
+                  accessibilityLabel="Watch cooking video"
                 >
                   <Feather
                     name="youtube"
@@ -952,5 +960,15 @@ export default function RecipeDetailsScreen({
         </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+// Remount the details screen when a different recipe is selected.
+export default function RecipeDetailsScreen(props: Props) {
+  return (
+    <RecipeDetailsContent
+      key={props.route.params.recipeId}
+      {...props}
+    />
   );
 }

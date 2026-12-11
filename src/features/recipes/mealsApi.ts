@@ -56,4 +56,5 @@ export const {
   useGetRecipesByCategoryQuery,
   useSearchRecipesQuery,
   useGetRecipeDetailsQuery,
+  useLazyGetRecipeDetailsQuery,
 } = mealsApi;

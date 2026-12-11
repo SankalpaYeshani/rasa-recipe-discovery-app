@@ -1,4 +1,3 @@
-
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import {
@@ -11,16 +10,15 @@ import type { MealPreview } from "../mealTypes";
 
 // Use the AsyncStorage mock to avoid depending on a physical device.
 jest.mock("@react-native-async-storage/async-storage", () =>
-  require("@react-native-async-storage/async-storage/jest/async-storage-mock")
+  jest.requireActual(
+    "@react-native-async-storage/async-storage/jest/async-storage-mock",
+  ),
 );
 
 const CACHE_KEY = "@rasa/home-recipe-list";
 
 // Create valid recipe preview data for cache tests.
-const createRecipe = (
-  idMeal: string,
-  strMeal: string
-): MealPreview => ({
+const createRecipe = (idMeal: string, strMeal: string): MealPreview => ({
   idMeal,
   strMeal,
   strMealThumb: "https://example.com/recipe.jpg",
@@ -45,36 +43,23 @@ describe("Home Recipe Cache", () => {
 
   // Saving valid recipe data
   it("should save a successfully loaded recipe list", async () => {
-    await saveHomeRecipeCache("  Chicken  ", [
-      recipeOne,
-      recipeTwo,
-    ]);
+    await saveHomeRecipeCache("  Chicken  ", [recipeOne, recipeTwo]);
 
     const storedData = await AsyncStorage.getItem(CACHE_KEY);
     const parsedData = JSON.parse(storedData ?? "{}");
 
     expect(parsedData.category).toBe("Chicken");
-    expect(parsedData.recipes).toEqual([
-      recipeOne,
-      recipeTwo,
-    ]);
+    expect(parsedData.recipes).toEqual([recipeOne, recipeTwo]);
     expect(parsedData.cachedAt).toEqual(expect.any(String));
   });
 
   // Preventing duplicate recipes
   it("should remove duplicate recipes before saving", async () => {
-    await saveHomeRecipeCache("Chicken", [
-      recipeOne,
-      recipeTwo,
-      recipeOne,
-    ]);
+    await saveHomeRecipeCache("Chicken", [recipeOne, recipeTwo, recipeOne]);
 
     const result = await getHomeRecipeCache();
 
-    expect(result?.recipes).toEqual([
-      recipeOne,
-      recipeTwo,
-    ]);
+    expect(result?.recipes).toEqual([recipeOne, recipeTwo]);
     expect(result?.recipes).toHaveLength(2);
   });
 
@@ -112,19 +97,13 @@ describe("Home Recipe Cache", () => {
 
   // Retrieving previously saved recipes
   it("should retrieve the cached recipe list", async () => {
-    await saveHomeRecipeCache("Chicken", [
-      recipeOne,
-      recipeTwo,
-    ]);
+    await saveHomeRecipeCache("Chicken", [recipeOne, recipeTwo]);
 
     const result = await getHomeRecipeCache();
 
     expect(result).not.toBeNull();
     expect(result?.category).toBe("Chicken");
-    expect(result?.recipes).toEqual([
-      recipeOne,
-      recipeTwo,
-    ]);
+    expect(result?.recipes).toEqual([recipeOne, recipeTwo]);
   });
 
   // Handling missing cached data
@@ -161,17 +140,11 @@ describe("Home Recipe Cache", () => {
       cachedAt: "2026-12-11T10:00:00.000Z",
     };
 
-    await AsyncStorage.setItem(
-      CACHE_KEY,
-      JSON.stringify(storedData)
-    );
+    await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(storedData));
 
     const result = await getHomeRecipeCache();
 
-    expect(result?.recipes).toEqual([
-      recipeOne,
-      recipeTwo,
-    ]);
+    expect(result?.recipes).toEqual([recipeOne, recipeTwo]);
     expect(result?.recipes).toHaveLength(2);
   });
 
@@ -189,10 +162,7 @@ describe("Home Recipe Cache", () => {
       cachedAt: "",
     };
 
-    await AsyncStorage.setItem(
-      CACHE_KEY,
-      JSON.stringify(storedData)
-    );
+    await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(storedData));
 
     const result = await getHomeRecipeCache();
 
@@ -206,10 +176,7 @@ describe("Home Recipe Cache", () => {
       recipes: [recipeOne],
     };
 
-    await AsyncStorage.setItem(
-      CACHE_KEY,
-      JSON.stringify(storedData)
-    );
+    await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(storedData));
 
     const result = await getHomeRecipeCache();
 
@@ -228,9 +195,9 @@ describe("Home Recipe Cache", () => {
 
   // Handling storage failures without crashing the application
   it("should safely handle storage errors when retrieving cached recipes", async () => {
-    jest.spyOn(AsyncStorage, "getItem").mockRejectedValue(
-      new Error("Storage unavailable")
-    );
+    jest
+      .spyOn(AsyncStorage, "getItem")
+      .mockRejectedValue(new Error("Storage unavailable"));
 
     jest.spyOn(console, "warn").mockImplementation(() => {});
 

@@ -371,6 +371,8 @@ export default function FavouritesScreen({
               style={styles.discoverButton}
               onPress={handleDiscoverPress}
               accessibilityRole="button"
+              accessibilityLabel="Discover recipes"
+              accessibilityHint="Opens the Discover screen to browse recipes"
             >
               <Text style={styles.discoverButtonText}>
                 Discover Recipes
@@ -387,9 +389,15 @@ export default function FavouritesScreen({
         animationType="fade"
         onRequestClose={handleCancelRemove}
       >
-        <View style={styles.modalOverlay}>
+        <View
+          style={styles.modalOverlay}
+          accessibilityViewIsModal
+        >
           <View style={styles.dialogCard}>
-            <Text style={styles.dialogTitle}>
+            <Text
+              style={styles.dialogTitle}
+              accessibilityRole="header"
+            >
               Remove from Favourites?
             </Text>
 
@@ -402,9 +410,12 @@ export default function FavouritesScreen({
             {/* Confirmation Actions */}
             <View style={styles.dialogActions}>
               <Pressable
+                hitSlop={2}
                 style={styles.cancelButton}
                 onPress={handleCancelRemove}
                 accessibilityRole="button"
+                accessibilityLabel="Cancel removal"
+                accessibilityHint="Keeps this recipe in your favourites"
               >
                 <Text style={styles.cancelButtonText}>
                   Cancel
@@ -412,10 +423,16 @@ export default function FavouritesScreen({
               </Pressable>
 
               <Pressable
+                hitSlop={2}
                 style={styles.confirmButton}
                 onPress={handleConfirmRemove}
                 disabled={userId === null}
                 accessibilityRole="button"
+                accessibilityLabel="Confirm recipe removal"
+                accessibilityHint="Removes this recipe from your favourites"
+                accessibilityState={{
+                  disabled: userId === null,
+                }}
               >
                 <Text style={styles.confirmButtonText}>
                   Remove

@@ -1,3 +1,4 @@
+
 import React, { useMemo, useState } from "react";
 import {
     View,
@@ -101,6 +102,12 @@ const createStyles = (theme: AppTheme) =>
             fontSize: 15,
             color: theme.colors.text,
         },
+        showPasswordButton: {
+            minWidth: 48,
+            minHeight: 48,
+            justifyContent: "center",
+            alignItems: "center",
+        },
         showPassword: {
             color: theme.colors.accent,
             fontWeight: "600",
@@ -139,12 +146,19 @@ const createStyles = (theme: AppTheme) =>
         registerContainer: {
             flexDirection: "row",
             justifyContent: "center",
+            alignItems: "center",
             marginTop: 24,
             flexWrap: "wrap",
         },
         registerText: {
             color: theme.colors.textSecondary,
             fontSize: 13,
+        },
+        registerLinkButton: {
+            minHeight: 48,
+            justifyContent: "center",
+            alignItems: "center",
+            paddingHorizontal: 4,
         },
         registerLink: {
             color: theme.colors.accent,
@@ -271,6 +285,8 @@ export default function LoginScreen({ navigation }: Props) {
                         autoCapitalize="none"
                         autoCorrect={false}
                         editable={!isLoading}
+                        accessibilityLabel="Username"
+                        accessibilityHint="Enter your DummyJSON username"
                     />
 
                     {errors.username && (
@@ -303,10 +319,26 @@ export default function LoginScreen({ navigation }: Props) {
                             secureTextEntry={!showPassword}
                             autoCapitalize="none"
                             editable={!isLoading}
+                            accessibilityLabel="Password"
+                            accessibilityHint="Enter your account password"
                         />
 
                         <Pressable
+                            style={styles.showPasswordButton}
                             onPress={() => setShowPassword(!showPassword)}
+                            disabled={isLoading}
+                            accessibilityRole="button"
+                            accessibilityLabel={
+                                showPassword ? "Hide password" : "Show password"
+                            }
+                            accessibilityHint={
+                                showPassword
+                                    ? "Hides the password text"
+                                    : "Displays the password text"
+                            }
+                            accessibilityState={{
+                                disabled: isLoading,
+                            }}
                         >
                             <Text style={styles.showPassword}>
                                 {showPassword ? "Hide" : "Show"}
@@ -333,6 +365,14 @@ export default function LoginScreen({ navigation }: Props) {
                         ]}
                         onPress={handleLogin}
                         disabled={isLoading}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                            isLoading ? "Signing in" : "Sign in"
+                        }
+                        accessibilityState={{
+                            disabled: isLoading,
+                            busy: isLoading,
+                        }}
                     >
                         <Text style={styles.loginButtonText}>
                             {isLoading ? "Signing In..." : "Sign In"}
@@ -341,12 +381,18 @@ export default function LoginScreen({ navigation }: Props) {
 
                     <View style={styles.registerContainer}>
                         <Text style={styles.registerText}>
-                            Don't have an account?{" "}
+                            Don&apos;t have an account?{" "}
                         </Text>
 
                         <Pressable
+                            style={styles.registerLinkButton}
                             onPress={() => navigation.navigate("Register")}
                             disabled={isLoading}
+                            accessibilityRole="button"
+                            accessibilityLabel="Create an account"
+                            accessibilityState={{
+                                disabled: isLoading,
+                            }}
                         >
                             <Text style={styles.registerLink}>
                                 Create one

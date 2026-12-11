@@ -1,9 +1,5 @@
-
 import { configureStore } from "@reduxjs/toolkit";
-import {
-  persistStore,
-  type Persistor,
-} from "redux-persist";
+import { persistStore, type Persistor } from "redux-persist";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import themeReducer, { setThemeMode } from "../themeSlice";
@@ -12,7 +8,9 @@ import { themes } from "../../../theme/themes";
 
 // Mock AsyncStorage to keep tests independent of the device.
 jest.mock("@react-native-async-storage/async-storage", () =>
-  require("@react-native-async-storage/async-storage/jest/async-storage-mock")
+  jest.requireActual(
+    "@react-native-async-storage/async-storage/jest/async-storage-mock",
+  ),
 );
 
 // Create an isolated Redux store without persistence timeout timers.
@@ -53,9 +51,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await Promise.all(
-    activePersistors.map((persistor) => persistor.flush())
-  );
+  await Promise.all(activePersistors.map((persistor) => persistor.flush()));
 
   activePersistors.forEach((persistor) => persistor.pause());
 
@@ -76,25 +72,16 @@ describe("Theme Redux Slice", () => {
 
   // Verify that the theme can switch to Dark Mode.
   it("should switch to Dark Mode", () => {
-    const state = themeReducer(
-      undefined,
-      setThemeMode("dark")
-    );
+    const state = themeReducer(undefined, setThemeMode("dark"));
 
     expect(state.mode).toBe("dark");
   });
 
   // Verify that the theme can switch back to Light Mode.
   it("should switch back to Light Mode", () => {
-    const darkState = themeReducer(
-      undefined,
-      setThemeMode("dark")
-    );
+    const darkState = themeReducer(undefined, setThemeMode("dark"));
 
-    const lightState = themeReducer(
-      darkState,
-      setThemeMode("light")
-    );
+    const lightState = themeReducer(darkState, setThemeMode("light"));
 
     expect(lightState.mode).toBe("light");
   });
@@ -142,9 +129,7 @@ describe("Theme Preference Persistence", () => {
 
     await persistor.flush();
 
-    const savedTheme = await AsyncStorage.getItem(
-      "persist:rasa-theme"
-    );
+    const savedTheme = await AsyncStorage.getItem("persist:rasa-theme");
 
     expect(savedTheme).not.toBeNull();
 

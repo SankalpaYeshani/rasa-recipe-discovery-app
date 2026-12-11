@@ -1,3 +1,4 @@
+
 import React, { useMemo, useState } from "react";
 import {
   View,
@@ -96,6 +97,12 @@ const createStyles = (theme: AppTheme) =>
       fontSize: 14,
       color: theme.colors.text,
     },
+    showPasswordButton: {
+      minWidth: 48,
+      minHeight: 48,
+      justifyContent: "center",
+      alignItems: "center",
+    },
     showPassword: {
       color: theme.colors.accent,
       fontWeight: "600",
@@ -125,12 +132,19 @@ const createStyles = (theme: AppTheme) =>
     loginContainer: {
       flexDirection: "row",
       justifyContent: "center",
+      alignItems: "center",
       marginTop: 22,
       flexWrap: "wrap",
     },
     loginText: {
       color: theme.colors.textSecondary,
       fontSize: 12,
+    },
+    loginLinkButton: {
+      minHeight: 48,
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: 4,
     },
     loginLink: {
       color: theme.colors.accent,
@@ -258,7 +272,11 @@ export default function RegisterScreen({ navigation }: Props) {
               });
             }}
             editable={!isLoading}
+            autoCapitalize="words"
+            accessibilityLabel="Full name"
+            accessibilityHint="Enter your full name"
           />
+
           {errors.name && (
             <Text style={styles.errorText}>{errors.name}</Text>
           )}
@@ -284,7 +302,11 @@ export default function RegisterScreen({ navigation }: Props) {
             editable={!isLoading}
             keyboardType="email-address"
             autoCapitalize="none"
+            autoCorrect={false}
+            accessibilityLabel="Email address"
+            accessibilityHint="Enter your email address"
           />
+
           {errors.email && (
             <Text style={styles.errorText}>{errors.email}</Text>
           )}
@@ -309,7 +331,11 @@ export default function RegisterScreen({ navigation }: Props) {
             }}
             editable={!isLoading}
             autoCapitalize="none"
+            autoCorrect={false}
+            accessibilityLabel="Username"
+            accessibilityHint="Choose a username for your account"
           />
+
           {errors.username && (
             <Text style={styles.errorText}>{errors.username}</Text>
           )}
@@ -341,16 +367,34 @@ export default function RegisterScreen({ navigation }: Props) {
               editable={!isLoading}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
+              autoCorrect={false}
+              accessibilityLabel="Password"
+              accessibilityHint="Create a password for your account"
             />
+
             <Pressable
+              style={styles.showPasswordButton}
               onPress={() => setShowPassword(!showPassword)}
               disabled={isLoading}
+              accessibilityRole="button"
+              accessibilityLabel={
+                showPassword ? "Hide password" : "Show password"
+              }
+              accessibilityHint={
+                showPassword
+                  ? "Hides the password text"
+                  : "Displays the password text"
+              }
+              accessibilityState={{
+                disabled: isLoading,
+              }}
             >
               <Text style={styles.showPassword}>
                 {showPassword ? "Hide" : "Show"}
               </Text>
             </Pressable>
           </View>
+
           {errors.password && (
             <Text style={styles.errorText}>{errors.password}</Text>
           )}
@@ -379,7 +423,11 @@ export default function RegisterScreen({ navigation }: Props) {
             editable={!isLoading}
             secureTextEntry={!showPassword}
             autoCapitalize="none"
+            autoCorrect={false}
+            accessibilityLabel="Confirm password"
+            accessibilityHint="Enter your password again"
           />
+
           {errors.confirmPassword && (
             <Text style={styles.errorText}>
               {errors.confirmPassword}
@@ -387,7 +435,12 @@ export default function RegisterScreen({ navigation }: Props) {
           )}
 
           {apiError && (
-            <Text style={styles.apiErrorText}>{apiError}</Text>
+            <Text
+              style={styles.apiErrorText}
+              accessibilityRole="alert"
+            >
+              {apiError}
+            </Text>
           )}
 
           <Pressable
@@ -397,6 +450,14 @@ export default function RegisterScreen({ navigation }: Props) {
             ]}
             onPress={handleRegister}
             disabled={isLoading}
+            accessibilityRole="button"
+            accessibilityLabel={
+              isLoading ? "Creating account" : "Create account"
+            }
+            accessibilityState={{
+              disabled: isLoading,
+              busy: isLoading,
+            }}
           >
             <Text style={styles.registerButtonText}>
               {isLoading ? "Creating Account..." : "Create Account"}
@@ -409,8 +470,14 @@ export default function RegisterScreen({ navigation }: Props) {
             </Text>
 
             <Pressable
+              style={styles.loginLinkButton}
               onPress={() => navigation.navigate("Login")}
               disabled={isLoading}
+              accessibilityRole="button"
+              accessibilityLabel="Sign in"
+              accessibilityState={{
+                disabled: isLoading,
+              }}
             >
               <Text style={styles.loginLink}>Sign In</Text>
             </Pressable>
