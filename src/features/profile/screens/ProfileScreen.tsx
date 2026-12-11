@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -21,14 +21,353 @@ import { logout } from "../../auth/authSlice";
 import { removeAuthSession } from "../../auth/authStorage";
 import type { AuthUser } from "../../auth/authTypes";
 
+import { useAppTheme } from "../../theme/useAppTheme";
+import {
+  setThemeMode,
+  type ThemeMode,
+} from "../../theme/themeSlice";
+import type { AppTheme } from "../../../theme/themes";
+
 type InfoModalType = "account" | "application" | null;
 
 interface DetailRowProps {
   label: string;
   value: string;
+  styles: ProfileStyles;
 }
 
-function DetailRow({ label, value }: DetailRowProps) {
+function createStyles(theme: AppTheme) {
+  const colors = theme.colors;
+
+  return StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      paddingHorizontal: 20,
+      paddingTop: 16,
+      paddingBottom: 32,
+      gap: 24,
+    },
+
+    // Header
+    headerTitle: {
+      fontSize: 26,
+      lineHeight: 32,
+      fontWeight: "800",
+      color: colors.text,
+    },
+
+    // User Identity
+    identityCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 16,
+      padding: 20,
+      backgroundColor: colors.surface,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: colors.border,
+      elevation: theme.mode === "light" ? 2 : 0,
+    },
+    avatarContainer: {
+      width: 64,
+      height: 64,
+      borderRadius: 32,
+      borderWidth: 2,
+      borderColor: colors.primary,
+      backgroundColor: colors.surfaceSecondary,
+      overflow: "hidden",
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    avatarImage: {
+      width: "100%",
+      height: "100%",
+      borderRadius: 32,
+    },
+    identityDetails: {
+      flex: 1,
+      gap: 3,
+    },
+    userName: {
+      fontSize: 18,
+      lineHeight: 24,
+      fontWeight: "700",
+      color: colors.text,
+    },
+    username: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.danger,
+    },
+    email: {
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+
+    // Loading and error
+    loadingContainer: {
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 10,
+    },
+    helperText: {
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    errorContainer: {
+      backgroundColor: colors.tint,
+      borderRadius: 12,
+      padding: 14,
+      alignItems: "center",
+      gap: 10,
+    },
+    errorText: {
+      color: colors.danger,
+      textAlign: "center",
+      fontSize: 13,
+    },
+    retryButton: {
+      paddingVertical: 8,
+      paddingHorizontal: 20,
+      borderRadius: 8,
+      backgroundColor: colors.primary,
+    },
+    retryText: {
+      fontWeight: "700",
+      color: colors.primaryText,
+    },
+
+    // Sections
+    section: {
+      gap: 12,
+    },
+    sectionTitle: {
+      fontSize: 18,
+      lineHeight: 24,
+      fontWeight: "700",
+      color: colors.text,
+    },
+
+    // Appearance
+    appearanceCard: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 20,
+      padding: 16,
+      gap: 14,
+      elevation: theme.mode === "light" ? 2 : 0,
+    },
+    appearanceHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    appearanceLabel: {
+      fontSize: 15,
+      fontWeight: "500",
+      color: colors.text,
+    },
+    themeSelector: {
+      flexDirection: "row",
+      alignItems: "center",
+      padding: 4,
+      borderRadius: 999,
+      backgroundColor: colors.surfaceSecondary,
+      borderWidth: 1,
+      borderColor: colors.border,
+      gap: 4,
+    },
+    themeOption: {
+      flex: 1,
+      minHeight: 42,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingHorizontal: 8,
+      borderRadius: 999,
+    },
+    themeOptionText: {
+      fontSize: 12,
+      fontWeight: "600",
+    },
+
+    // Settings
+    settingsCard: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 20,
+      overflow: "hidden",
+      elevation: theme.mode === "light" ? 2 : 0,
+    },
+    settingsRow: {
+      minHeight: 56,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    settingsRowLeft: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    settingsText: {
+      fontSize: 15,
+      color: colors.text,
+    },
+    separator: {
+      height: 1,
+      backgroundColor: colors.border,
+      marginLeft: 48,
+    },
+
+    // Logout
+    logoutSection: {
+      paddingTop: 4,
+    },
+    logoutButton: {
+      minHeight: 50,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 10,
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.danger,
+    },
+    logoutText: {
+      color: colors.danger,
+      fontSize: 14,
+      fontWeight: "600",
+    },
+
+    // Modals
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: colors.modalOverlay,
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: 24,
+    },
+    modalCard: {
+      width: "100%",
+      maxWidth: 340,
+      padding: 24,
+      backgroundColor: colors.surface,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: colors.border,
+      gap: 18,
+      elevation: 5,
+    },
+    modalHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 12,
+    },
+    modalTitle: {
+      fontSize: 18,
+      lineHeight: 24,
+      fontWeight: "700",
+      color: colors.text,
+    },
+    detailsContainer: {
+      gap: 14,
+    },
+    detailRow: {
+      gap: 4,
+    },
+    detailLabel: {
+      fontSize: 12,
+      fontWeight: "600",
+      color: colors.textSecondary,
+    },
+    detailValue: {
+      fontSize: 14,
+      color: colors.text,
+    },
+    applicationName: {
+      fontSize: 26,
+      fontWeight: "800",
+      color: colors.accent,
+    },
+    applicationDescription: {
+      fontSize: 14,
+      lineHeight: 21,
+      color: colors.textSecondary,
+    },
+    closeButton: {
+      minHeight: 44,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.primary,
+      borderRadius: 10,
+    },
+    closeButtonText: {
+      color: colors.primaryText,
+      fontWeight: "700",
+      fontSize: 14,
+    },
+    logoutDescription: {
+      fontSize: 14,
+      lineHeight: 21,
+      color: colors.textSecondary,
+    },
+    modalActions: {
+      flexDirection: "row",
+      gap: 12,
+    },
+    cancelButton: {
+      flex: 1,
+      minHeight: 44,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 10,
+    },
+    cancelButtonText: {
+      color: colors.text,
+      fontWeight: "600",
+      fontSize: 14,
+    },
+    confirmLogoutButton: {
+      flex: 1,
+      minHeight: 44,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.danger,
+      borderRadius: 10,
+    },
+    confirmLogoutText: {
+      color: theme.mode === "dark" ? "#1E1512" : "#FFFFFF",
+      fontWeight: "700",
+      fontSize: 14,
+    },
+    disabledButton: {
+      opacity: 0.6,
+    },
+  });
+}
+
+type ProfileStyles = ReturnType<typeof createStyles>;
+
+function DetailRow({ label, value, styles }: DetailRowProps) {
   return (
     <View style={styles.detailRow}>
       <Text style={styles.detailLabel}>{label}</Text>
@@ -39,6 +378,13 @@ function DetailRow({ label, value }: DetailRowProps) {
 
 export default function ProfileScreen() {
   const dispatch = useAppDispatch();
+
+  const { theme, mode } = useAppTheme();
+
+  const styles = useMemo(
+    () => createStyles(theme),
+    [theme]
+  );
 
   const { token, firstName } = useAppSelector(
     (state) => state.auth
@@ -117,6 +463,11 @@ export default function ProfileScreen() {
     setRetryCount((previous) => previous + 1);
   };
 
+  // Update the selected theme.
+  const handleThemeChange = (selectedMode: ThemeMode) => {
+    dispatch(setThemeMode(selectedMode));
+  };
+
   // Securely log out the authenticated user.
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -150,7 +501,7 @@ export default function ProfileScreen() {
         <Feather
           name={icon}
           size={20}
-          color="#34251F"
+          color={theme.colors.text}
         />
 
         <Text style={styles.settingsText}>{title}</Text>
@@ -159,14 +510,14 @@ export default function ProfileScreen() {
       <Feather
         name="chevron-right"
         size={20}
-        color="#746B63"
+        color={theme.colors.textSecondary}
       />
     </Pressable>
   );
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <StatusBar style="dark" />
+      <StatusBar style={theme.statusBar} />
 
       <ScrollView
         style={styles.container}
@@ -191,7 +542,7 @@ export default function ProfileScreen() {
               <Feather
                 name="user"
                 size={34}
-                color="#746B63"
+                color={theme.colors.textSecondary}
               />
             )}
           </View>
@@ -221,7 +572,7 @@ export default function ProfileScreen() {
         {/* Profile Loading and Error States */}
         {isLoading && (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator color="#F79A19" />
+            <ActivityIndicator color={theme.colors.primary} />
 
             <Text style={styles.helperText}>
               Loading account information...
@@ -243,6 +594,103 @@ export default function ProfileScreen() {
             </Pressable>
           </View>
         )}
+
+        {/* Appearance */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Appearance</Text>
+
+          <View style={styles.appearanceCard}>
+            <View style={styles.appearanceHeader}>
+              <Feather
+                name="sun"
+                size={20}
+                color={theme.colors.text}
+              />
+
+              <Text style={styles.appearanceLabel}>Theme</Text>
+            </View>
+
+            <View style={styles.themeSelector}>
+              <Pressable
+                style={[
+                  styles.themeOption,
+                  mode === "light" && {
+                    backgroundColor: theme.colors.primary,
+                  },
+                ]}
+                onPress={() => handleThemeChange("light")}
+                accessibilityRole="button"
+                accessibilityLabel="Light Mode"
+                accessibilityState={{
+                  selected: mode === "light",
+                }}
+              >
+                <Feather
+                  name="sun"
+                  size={16}
+                  color={
+                    mode === "light"
+                      ? theme.colors.primaryText
+                      : theme.colors.textSecondary
+                  }
+                />
+
+                <Text
+                  style={[
+                    styles.themeOptionText,
+                    {
+                      color:
+                        mode === "light"
+                          ? theme.colors.primaryText
+                          : theme.colors.textSecondary,
+                    },
+                  ]}
+                >
+                  Light Mode
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.themeOption,
+                  mode === "dark" && {
+                    backgroundColor: theme.colors.primary,
+                  },
+                ]}
+                onPress={() => handleThemeChange("dark")}
+                accessibilityRole="button"
+                accessibilityLabel="Dark Mode"
+                accessibilityState={{
+                  selected: mode === "dark",
+                }}
+              >
+                <Feather
+                  name="moon"
+                  size={16}
+                  color={
+                    mode === "dark"
+                      ? theme.colors.primaryText
+                      : theme.colors.textSecondary
+                  }
+                />
+
+                <Text
+                  style={[
+                    styles.themeOptionText,
+                    {
+                      color:
+                        mode === "dark"
+                          ? theme.colors.primaryText
+                          : theme.colors.textSecondary,
+                    },
+                  ]}
+                >
+                  Dark Mode
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
 
         {/* Settings */}
         <View style={styles.section}>
@@ -275,7 +723,7 @@ export default function ProfileScreen() {
             <Feather
               name="log-out"
               size={20}
-              color="#CF0F0F"
+              color={theme.colors.danger}
             />
 
             <Text style={styles.logoutText}>Log Out</Text>
@@ -306,7 +754,7 @@ export default function ProfileScreen() {
                 <Feather
                   name="x"
                   size={22}
-                  color="#746B63"
+                  color={theme.colors.textSecondary}
                 />
               </Pressable>
             </View>
@@ -316,21 +764,25 @@ export default function ProfileScreen() {
                 <DetailRow
                   label="Full Name"
                   value={displayName}
+                  styles={styles}
                 />
 
                 <DetailRow
                   label="Username"
                   value={user?.username || "Unavailable"}
+                  styles={styles}
                 />
 
                 <DetailRow
                   label="Email Address"
                   value={user?.email || "Unavailable"}
+                  styles={styles}
                 />
 
                 <DetailRow
                   label="User ID"
                   value={user ? String(user.id) : "Unavailable"}
+                  styles={styles}
                 />
               </View>
             ) : (
@@ -345,16 +797,19 @@ export default function ProfileScreen() {
                 <DetailRow
                   label="Application"
                   value="Rasa Recipe Discovery"
+                  styles={styles}
                 />
 
                 <DetailRow
                   label="Version"
                   value="1.0.0"
+                  styles={styles}
                 />
 
                 <DetailRow
                   label="Recipe Data"
                   value="TheMealDB"
+                  styles={styles}
                 />
               </View>
             )}
@@ -420,280 +875,3 @@ export default function ProfileScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#FFF8EC",
-  },
-  container: {
-    flex: 1,
-    backgroundColor: "#FFF8EC",
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 32,
-    gap: 24,
-  },
-
-  // Header
-  headerTitle: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: "800",
-    color: "#34251F",
-  },
-
-  // User Identity
-  identityCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 16,
-    padding: 20,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#E9DED1",
-    elevation: 2,
-  },
-  avatarContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 2,
-    borderColor: "#F79A19",
-    backgroundColor: "#F1F5DB",
-    overflow: "hidden",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  avatarImage: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 32,
-  },
-  identityDetails: {
-    flex: 1,
-    gap: 3,
-  },
-  userName: {
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: "700",
-    color: "#34251F",
-  },
-  username: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#CF0F0F",
-  },
-  email: {
-    fontSize: 13,
-    color: "#746B63",
-  },
-
-  // Loading and error
-  loadingContainer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 10,
-  },
-  helperText: {
-    fontSize: 13,
-    color: "#746B63",
-  },
-  errorContainer: {
-    backgroundColor: "#FFEDEA",
-    borderRadius: 12,
-    padding: 14,
-    alignItems: "center",
-    gap: 10,
-  },
-  errorText: {
-    color: "#CF0F0F",
-    textAlign: "center",
-    fontSize: 13,
-  },
-  retryButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    backgroundColor: "#F79A19",
-  },
-  retryText: {
-    fontWeight: "700",
-    color: "#34251F",
-  },
-
-  // Settings
-  section: {
-    gap: 12,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: "700",
-    color: "#34251F",
-  },
-  settingsCard: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E9DED1",
-    borderRadius: 20,
-    overflow: "hidden",
-    elevation: 2,
-  },
-  settingsRow: {
-    minHeight: 56,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  settingsRowLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  settingsText: {
-    fontSize: 15,
-    color: "#34251F",
-  },
-  separator: {
-    height: 1,
-    backgroundColor: "#E9DED1",
-    marginLeft: 48,
-  },
-
-  // Logout
-  logoutSection: {
-    paddingTop: 4,
-  },
-  logoutButton: {
-    minHeight: 50,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#CF0F0F",
-  },
-  logoutText: {
-    color: "#CF0F0F",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-
-  // Modals
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(52, 37, 31, 0.4)",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
-  },
-  modalCard: {
-    width: "100%",
-    maxWidth: 340,
-    padding: 24,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#E9DED1",
-    gap: 18,
-    elevation: 5,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  modalTitle: {
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: "700",
-    color: "#34251F",
-  },
-  detailsContainer: {
-    gap: 14,
-  },
-  detailRow: {
-    gap: 4,
-  },
-  detailLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#746B63",
-  },
-  detailValue: {
-    fontSize: 14,
-    color: "#34251F",
-  },
-  applicationName: {
-    fontSize: 26,
-    fontWeight: "800",
-    color: "#EF493D",
-  },
-  applicationDescription: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: "#746B63",
-  },
-  closeButton: {
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#F79A19",
-    borderRadius: 10,
-  },
-  closeButtonText: {
-    color: "#34251F",
-    fontWeight: "700",
-    fontSize: 14,
-  },
-  logoutDescription: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: "#746B63",
-  },
-  modalActions: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  cancelButton: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#E9DED1",
-    borderRadius: 10,
-  },
-  cancelButtonText: {
-    color: "#34251F",
-    fontWeight: "600",
-    fontSize: 14,
-  },
-  confirmLogoutButton: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#CF0F0F",
-    borderRadius: 10,
-  },
-  confirmLogoutText: {
-    color: "#FFFFFF",
-    fontWeight: "700",
-    fontSize: 14,
-  },
-  disabledButton: {
-    opacity: 0.6,
-  },
-});

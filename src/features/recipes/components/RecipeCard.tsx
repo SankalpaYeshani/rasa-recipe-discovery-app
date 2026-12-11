@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -26,6 +27,8 @@ import {
 } from "../../favourites/favouritesSlice";
 
 import type { FavouriteRecipe } from "../../favourites/favouriteTypes";
+import { useAppTheme } from "../../theme/useAppTheme";
+import type { AppTheme } from "../../../theme/themes";
 
 interface RecipeCardProps {
   recipe: MealPreview;
@@ -36,12 +39,109 @@ interface RecipeCardProps {
   onFavouritePress?: () => void;
 }
 
+function createStyles(theme: AppTheme) {
+  const colors = theme.colors;
+
+  return StyleSheet.create({
+    card: {
+      flex: 1,
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+      overflow: "hidden",
+      elevation: theme.mode === "light" ? 2 : 0,
+    },
+
+    cardPressed: {
+      opacity: 0.85,
+    },
+
+    // Recipe Image
+    imageContainer: {
+      width: "100%",
+      aspectRatio: 4 / 3,
+      backgroundColor: colors.surfaceSecondary,
+      overflow: "hidden",
+    },
+
+    imagePressable: {
+      width: "100%",
+      height: "100%",
+    },
+
+    image: {
+      width: "100%",
+      height: "100%",
+    },
+
+    imageFallback: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 8,
+      backgroundColor: colors.surfaceSecondary,
+    },
+
+    fallbackText: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      textAlign: "center",
+    },
+
+    // Favourite Heart Button
+    favouriteButton: {
+      position: "absolute",
+      top: 8,
+      right: 8,
+      width: 36,
+      height: 36,
+      justifyContent: "center",
+      alignItems: "center",
+      borderRadius: 18,
+      backgroundColor:
+        theme.mode === "light"
+          ? "rgba(255,255,255,0.95)"
+          : "rgba(43,31,26,0.95)",
+      borderWidth: 1,
+      borderColor: colors.border,
+      elevation: 2,
+    },
+
+    // Recipe Information
+    content: {
+      flex: 1,
+      padding: 12,
+      gap: 4,
+    },
+
+    recipeName: {
+      color: colors.text,
+      fontSize: 15,
+      fontWeight: "600",
+      lineHeight: 21,
+    },
+
+    categoryText: {
+      color: colors.textSecondary,
+      fontSize: 13,
+    },
+  });
+}
+
 export default function RecipeCard({
   recipe,
   category,
   onPress,
   onFavouritePress,
 }: RecipeCardProps) {
+  const { theme } = useAppTheme();
+
+  const styles = useMemo(
+    () => createStyles(theme),
+    [theme]
+  );
+
   // Local image and loading states.
   const [imageError, setImageError] = useState(false);
 
@@ -216,7 +316,7 @@ export default function RecipeCard({
           {pendingUserId !== null || isFetching ? (
             <ActivityIndicator
               size="small"
-              color="#EF493D"
+              color={theme.colors.accent}
             />
           ) : (
             <FavouriteHeart
@@ -250,83 +350,3 @@ export default function RecipeCard({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#E9DED1",
-    overflow: "hidden",
-    elevation: 2,
-  },
-
-  cardPressed: {
-    opacity: 0.85,
-  },
-
-  // Recipe Image
-  imageContainer: {
-    width: "100%",
-    aspectRatio: 4 / 3,
-    backgroundColor: "#F1F5DB",
-    overflow: "hidden",
-  },
-
-  imagePressable: {
-    width: "100%",
-    height: "100%",
-  },
-
-  image: {
-    width: "100%",
-    height: "100%",
-  },
-
-  imageFallback: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 8,
-  },
-
-  fallbackText: {
-    color: "#746B63",
-    fontSize: 12,
-    textAlign: "center",
-  },
-
-  // Favourite Heart Button
-  favouriteButton: {
-    position: "absolute",
-    top: 8,
-    right: 8,
-    width: 36,
-    height: 36,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.95)",
-    elevation: 2,
-  },
-
-  // Recipe Information
-  content: {
-    flex: 1,
-    padding: 12,
-    gap: 4,
-  },
-
-  recipeName: {
-    color: "#34251F",
-    fontSize: 15,
-    fontWeight: "600",
-    lineHeight: 21,
-  },
-
-  categoryText: {
-    color: "#746B63",
-    fontSize: 13,
-  },
-});

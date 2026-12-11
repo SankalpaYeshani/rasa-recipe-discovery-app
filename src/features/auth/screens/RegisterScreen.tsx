@@ -1,5 +1,4 @@
-
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -11,14 +10,148 @@ import {
   Platform,
   Alert,
 } from "react-native";
+import { StatusBar } from "expo-status-bar";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { AuthStackParamList } from "../../../navigation/types";
 import { registerUser } from "../authApi";
 import { useRegisterValidation } from "../hooks/useRegisterValidation";
+import { useAppTheme } from "../../theme/useAppTheme";
+import type { AppTheme } from "../../../theme/themes";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Register">;
 
+const createStyles = (theme: AppTheme) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+    scrollContent: {
+      flexGrow: 1,
+      justifyContent: "center",
+      paddingHorizontal: 24,
+      paddingVertical: 35,
+    },
+    brand: {
+      fontSize: 42,
+      fontWeight: "bold",
+      color: theme.colors.accent,
+      textAlign: "center",
+    },
+    tagline: {
+      textAlign: "center",
+      color: theme.colors.textSecondary,
+      fontSize: 10,
+      letterSpacing: 2,
+      marginBottom: 24,
+      marginTop: 4,
+    },
+    card: {
+      backgroundColor: theme.colors.surface,
+      borderRadius: 22,
+      padding: 22,
+      elevation: 3,
+    },
+    heading: {
+      fontSize: 24,
+      fontWeight: "bold",
+      color: theme.colors.text,
+      marginBottom: 8,
+    },
+    description: {
+      color: theme.colors.textSecondary,
+      fontSize: 13,
+      marginBottom: 22,
+    },
+    label: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: theme.colors.text,
+      marginBottom: 7,
+    },
+    input: {
+      height: 49,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+      borderRadius: 11,
+      paddingHorizontal: 13,
+      fontSize: 14,
+      color: theme.colors.text,
+      backgroundColor: theme.colors.inputBackground,
+      marginBottom: 8,
+    },
+    passwordContainer: {
+      height: 49,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+      borderRadius: 11,
+      paddingHorizontal: 13,
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: theme.colors.inputBackground,
+      marginBottom: 8,
+    },
+    passwordInput: {
+      flex: 1,
+      fontSize: 14,
+      color: theme.colors.text,
+    },
+    showPassword: {
+      color: theme.colors.accent,
+      fontWeight: "600",
+      padding: 6,
+    },
+    inputError: {
+      borderColor: theme.colors.danger,
+    },
+    errorText: {
+      color: theme.colors.danger,
+      fontSize: 11,
+      marginBottom: 10,
+    },
+    registerButton: {
+      backgroundColor: theme.colors.primary,
+      height: 50,
+      borderRadius: 11,
+      justifyContent: "center",
+      alignItems: "center",
+      marginTop: 14,
+    },
+    registerButtonText: {
+      color: theme.colors.primaryText,
+      fontSize: 15,
+      fontWeight: "bold",
+    },
+    loginContainer: {
+      flexDirection: "row",
+      justifyContent: "center",
+      marginTop: 22,
+      flexWrap: "wrap",
+    },
+    loginText: {
+      color: theme.colors.textSecondary,
+      fontSize: 12,
+    },
+    loginLink: {
+      color: theme.colors.accent,
+      fontSize: 12,
+      fontWeight: "bold",
+    },
+    apiErrorText: {
+      color: theme.colors.danger,
+      fontSize: 13,
+      marginTop: 8,
+      textAlign: "center",
+    },
+    registerButtonDisabled: {
+      opacity: 0.7,
+    },
+  });
+
 export default function RegisterScreen({ navigation }: Props) {
+  const { theme } = useAppTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
@@ -91,6 +224,8 @@ export default function RegisterScreen({ navigation }: Props) {
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      <StatusBar style={theme.statusBar} />
+
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -104,12 +239,11 @@ export default function RegisterScreen({ navigation }: Props) {
             Start discovering your next favourite recipe.
           </Text>
 
-          {/* Full name */}
           <Text style={styles.label}>Full name</Text>
           <TextInput
             style={[styles.input, errors.name && styles.inputError]}
             placeholder="Enter your name"
-            placeholderTextColor="#A99B8D"
+            placeholderTextColor={theme.colors.placeholder}
             value={name}
             onChangeText={(value) => {
               setName(value);
@@ -129,12 +263,11 @@ export default function RegisterScreen({ navigation }: Props) {
             <Text style={styles.errorText}>{errors.name}</Text>
           )}
 
-          {/* Email address */}
           <Text style={styles.label}>Email address</Text>
           <TextInput
             style={[styles.input, errors.email && styles.inputError]}
             placeholder="Enter your email"
-            placeholderTextColor="#A99B8D"
+            placeholderTextColor={theme.colors.placeholder}
             value={email}
             onChangeText={(value) => {
               setEmail(value);
@@ -156,12 +289,11 @@ export default function RegisterScreen({ navigation }: Props) {
             <Text style={styles.errorText}>{errors.email}</Text>
           )}
 
-          {/* Username */}
           <Text style={styles.label}>Username</Text>
           <TextInput
             style={[styles.input, errors.username && styles.inputError]}
             placeholder="Choose a username"
-            placeholderTextColor="#A99B8D"
+            placeholderTextColor={theme.colors.placeholder}
             value={username}
             onChangeText={(value) => {
               setUsername(value);
@@ -182,7 +314,6 @@ export default function RegisterScreen({ navigation }: Props) {
             <Text style={styles.errorText}>{errors.username}</Text>
           )}
 
-          {/* Password */}
           <Text style={styles.label}>Password</Text>
           <View
             style={[
@@ -193,7 +324,7 @@ export default function RegisterScreen({ navigation }: Props) {
             <TextInput
               style={styles.passwordInput}
               placeholder="Create a password"
-              placeholderTextColor="#A99B8D"
+              placeholderTextColor={theme.colors.placeholder}
               value={password}
               onChangeText={(value) => {
                 setPassword(value);
@@ -224,7 +355,6 @@ export default function RegisterScreen({ navigation }: Props) {
             <Text style={styles.errorText}>{errors.password}</Text>
           )}
 
-          {/* Confirm password */}
           <Text style={styles.label}>Confirm password</Text>
           <TextInput
             style={[
@@ -232,7 +362,7 @@ export default function RegisterScreen({ navigation }: Props) {
               errors.confirmPassword && styles.inputError,
             ]}
             placeholder="Re-enter your password"
-            placeholderTextColor="#A99B8D"
+            placeholderTextColor={theme.colors.placeholder}
             value={confirmPassword}
             onChangeText={(value) => {
               setConfirmPassword(value);
@@ -256,12 +386,10 @@ export default function RegisterScreen({ navigation }: Props) {
             </Text>
           )}
 
-          {/* API error message */}
           {apiError && (
             <Text style={styles.apiErrorText}>{apiError}</Text>
           )}
 
-          {/* Create account button */}
           <Pressable
             style={[
               styles.registerButton,
@@ -275,7 +403,6 @@ export default function RegisterScreen({ navigation }: Props) {
             </Text>
           </Pressable>
 
-          {/* Sign in navigation */}
           <View style={styles.loginContainer}>
             <Text style={styles.loginText}>
               Already have an account?{" "}
@@ -293,130 +420,3 @@ export default function RegisterScreen({ navigation }: Props) {
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FFF8EC", // Warm Cream
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 35,
-  },
-  brand: {
-    fontSize: 42,
-    fontWeight: "bold",
-    color: "#EF493D", // Warm Tomato
-    textAlign: "center",
-  },
-  tagline: {
-    textAlign: "center",
-    color: "#746B63", // Muted Text
-    fontSize: 10,
-    letterSpacing: 2,
-    marginBottom: 24,
-    marginTop: 4,
-  },
-  card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 22,
-    padding: 22,
-    elevation: 3,
-  },
-  heading: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: "#34251F", // Deep Cocoa
-    marginBottom: 8,
-  },
-  description: {
-    color: "#746B63",
-    fontSize: 13,
-    marginBottom: 22,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#34251F",
-    marginBottom: 7,
-  },
-  input: {
-    height: 49,
-    borderWidth: 1,
-    borderColor: "#E9DED1", // Soft Border
-    borderRadius: 11,
-    paddingHorizontal: 13,
-    fontSize: 14,
-    color: "#34251F",
-    backgroundColor: "#FFFFFF",
-    marginBottom: 8,
-  },
-  passwordContainer: {
-    height: 49,
-    borderWidth: 1,
-    borderColor: "#E9DED1",
-    borderRadius: 11,
-    paddingHorizontal: 13,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    marginBottom: 8,
-  },
-  passwordInput: {
-    flex: 1,
-    fontSize: 14,
-    color: "#34251F",
-  },
-  showPassword: {
-    color: "#EF493D", // Warm Tomato
-    fontWeight: "600",
-    padding: 6,
-  },
-  inputError: {
-    borderColor: "#CF0F0F", // Deep Tomato
-  },
-  errorText: {
-    color: "#CF0F0F",
-    fontSize: 11,
-    marginBottom: 10,
-  },
-  registerButton: {
-    backgroundColor: "#F79A19", // Tangerine - Primary CTA
-    height: 50,
-    borderRadius: 11,
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 14,
-  },
-  registerButtonText: {
-    color: "#34251F", // Deep Cocoa
-    fontSize: 15,
-    fontWeight: "bold",
-  },
-  loginContainer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    marginTop: 22,
-    flexWrap: "wrap",
-  },
-  loginText: {
-    color: "#746B63",
-    fontSize: 12,
-  },
-  loginLink: {
-    color: "#EF493D",
-    fontSize: 12,
-    fontWeight: "bold",
-  },
-  apiErrorText: {
-    color: "#CF0F0F",
-    fontSize: 13,
-    marginTop: 8,
-    textAlign: "center",
-  },
-  registerButtonDisabled: {
-    opacity: 0.7,
-  },
-});

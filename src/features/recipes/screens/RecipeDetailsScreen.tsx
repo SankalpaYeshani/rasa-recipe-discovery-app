@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -12,6 +13,7 @@ import {
   Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
@@ -38,16 +40,379 @@ import {
   selectFavouriteRecipeById,
 } from "../../favourites/favouritesSlice";
 
+import { useAppTheme } from "../../theme/useAppTheme";
+import type { AppTheme } from "../../../theme/themes";
+
 // The screen can be opened from either the Home or Favourites stack.
 type Props =
   | NativeStackScreenProps<HomeStackParamList, "RecipeDetails">
   | NativeStackScreenProps<FavouritesStackParamList, "RecipeDetails">;
 
+function createStyles(theme: AppTheme) {
+  const colors = theme.colors;
+
+  return StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+
+    scrollContent: {
+      paddingBottom: 32,
+    },
+
+    // Hero
+    heroContainer: {
+      width: "100%",
+      aspectRatio: 4 / 3,
+      backgroundColor: colors.surfaceSecondary,
+      position: "relative",
+    },
+
+    heroImage: {
+      width: "100%",
+      height: "100%",
+    },
+
+    heroFallback: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 10,
+    },
+
+    fallbackText: {
+      color: colors.textSecondary,
+      fontSize: 13,
+    },
+
+    heroHeader: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      padding: 16,
+    },
+
+    heroActions: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+
+    heroActionButton: {
+      width: 44,
+      height: 44,
+      justifyContent: "center",
+      alignItems: "center",
+      borderRadius: 22,
+      backgroundColor:
+        theme.mode === "light"
+          ? "rgba(255,255,255,0.95)"
+          : "rgba(43,31,26,0.95)",
+      borderWidth: 1,
+      borderColor: colors.border,
+      elevation: 2,
+    },
+
+    // Main Content
+    content: {
+      paddingHorizontal: 20,
+      paddingTop: 20,
+      gap: 24,
+    },
+
+    overviewSection: {
+      gap: 10,
+    },
+
+    badgeContainer: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: 8,
+    },
+
+    badge: {
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+      borderRadius: 20,
+    },
+
+    areaBadge: {
+      backgroundColor: colors.surfaceSecondary,
+    },
+
+    categoryBadge: {
+      backgroundColor: colors.warning,
+    },
+
+    tagBadge: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+
+    badgeText: {
+      fontSize: 12,
+      fontWeight: "600",
+      color: colors.text,
+    },
+
+    tagText: {
+      fontSize: 12,
+      fontWeight: "600",
+      color: colors.textSecondary,
+    },
+
+    recipeTitle: {
+      fontSize: 26,
+      lineHeight: 32,
+      fontWeight: "800",
+      letterSpacing: -0.5,
+      color: colors.text,
+    },
+
+    recipeDescription: {
+      fontSize: 15,
+      lineHeight: 22,
+      color: colors.textSecondary,
+    },
+
+    // Sections
+    section: {
+      gap: 12,
+    },
+
+    sectionHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+
+    sectionTitle: {
+      fontSize: 18,
+      lineHeight: 24,
+      fontWeight: "700",
+      color: colors.text,
+    },
+
+    sectionSubtitle: {
+      fontSize: 12,
+      fontWeight: "600",
+      color: colors.textSecondary,
+    },
+
+    // Ingredients
+    ingredientsCard: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 20,
+      overflow: "hidden",
+    },
+
+    ingredientRow: {
+      minHeight: 52,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+
+    ingredientBorder: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+
+    ingredientInfo: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+
+    ingredientName: {
+      flex: 1,
+      fontSize: 15,
+      lineHeight: 22,
+      color: colors.text,
+    },
+
+    checkedIngredient: {
+      color: colors.textSecondary,
+      textDecorationLine: "line-through",
+    },
+
+    measurement: {
+      maxWidth: "40%",
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: "600",
+      color: colors.textSecondary,
+      textAlign: "right",
+    },
+
+    // Instructions
+    instructionsContainer: {
+      gap: 12,
+    },
+
+    instructionCard: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 12,
+      padding: 16,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 20,
+    },
+
+    stepNumber: {
+      width: 28,
+      height: 28,
+      justifyContent: "center",
+      alignItems: "center",
+      borderRadius: 14,
+      backgroundColor: colors.primary,
+    },
+
+    stepNumberText: {
+      fontSize: 12,
+      fontWeight: "700",
+      color: colors.primaryText,
+    },
+
+    instructionText: {
+      flex: 1,
+      fontSize: 15,
+      lineHeight: 23,
+      color: colors.text,
+    },
+
+    // Optional Links
+    linkButton: {
+      minHeight: 48,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingHorizontal: 16,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 12,
+    },
+
+    linkText: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.text,
+    },
+
+    // Information Messages
+    infoCard: {
+      padding: 18,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 16,
+    },
+
+    infoText: {
+      fontSize: 13,
+      lineHeight: 20,
+      color: colors.textSecondary,
+      textAlign: "center",
+    },
+
+    // Loading and Error Screens
+    stateScreen: {
+      flex: 1,
+      justifyContent: "center",
+      backgroundColor: colors.background,
+    },
+
+    stateContainer: {
+      alignItems: "center",
+      padding: 24,
+      gap: 14,
+    },
+
+    stateTitle: {
+      fontSize: 20,
+      fontWeight: "700",
+      color: colors.text,
+      textAlign: "center",
+    },
+
+    stateMessage: {
+      fontSize: 14,
+      lineHeight: 21,
+      color: colors.textSecondary,
+      textAlign: "center",
+    },
+
+    retryButton: {
+      minHeight: 46,
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: 24,
+      backgroundColor: colors.primary,
+      borderRadius: 12,
+    },
+
+    retryText: {
+      fontSize: 14,
+      fontWeight: "700",
+      color: colors.primaryText,
+    },
+
+    backTextButton: {
+      padding: 12,
+    },
+
+    backText: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.textSecondary,
+    },
+
+    backButtonLarge: {
+      minHeight: 46,
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: 28,
+      backgroundColor: colors.primary,
+      borderRadius: 12,
+    },
+
+    backButtonText: {
+      fontSize: 14,
+      fontWeight: "700",
+      color: colors.primaryText,
+    },
+  });
+}
+
+// The screen can be opened from either the Home or Favourites stack.
 export default function RecipeDetailsScreen({
   route,
   navigation,
 }: Props) {
   const { recipeId } = route.params;
+
+  const { theme } = useAppTheme();
+
+  const styles = useMemo(
+    () => createStyles(theme),
+    [theme]
+  );
 
   // Retrieve the currently authenticated user's ID.
   const userId = useAppSelector((state) => state.auth.userId);
@@ -83,7 +448,6 @@ export default function RecipeDetailsScreen({
 
   // Add or remove the current recipe from the user's favourites.
   const handleToggleFavourite = () => {
-    // Do not perform an action if recipe information or user ID is unavailable.
     if (!meal || userId === null) {
       return;
     }
@@ -128,17 +492,17 @@ export default function RecipeDetailsScreen({
   // Extract optional recipe tags.
   const tags = meal?.strTags
     ? meal.strTags
-      .split(",")
-      .map((tag) => tag.trim())
-      .filter(Boolean)
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter(Boolean)
     : [];
 
   // Convert cooking instructions into readable sections.
   const instructionSteps = meal?.strInstructions
     ? meal.strInstructions
-      .split(/\r?\n+/)
-      .map((step) => step.trim())
-      .filter(Boolean)
+        .split(/\r?\n+/)
+        .map((step) => step.trim())
+        .filter(Boolean)
     : [];
 
   // Toggle an ingredient checkbox.
@@ -192,10 +556,12 @@ export default function RecipeDetailsScreen({
   if (isLoading || (isFetching && !meal)) {
     return (
       <SafeAreaView style={styles.stateScreen}>
+        <StatusBar style={theme.statusBar} />
+
         <View style={styles.stateContainer}>
           <ActivityIndicator
             size="large"
-            color="#F79A19"
+            color={theme.colors.primary}
           />
 
           <Text style={styles.stateMessage}>
@@ -210,11 +576,13 @@ export default function RecipeDetailsScreen({
   if (isError && !meal) {
     return (
       <SafeAreaView style={styles.stateScreen}>
+        <StatusBar style={theme.statusBar} />
+
         <View style={styles.stateContainer}>
           <Feather
             name="wifi-off"
             size={42}
-            color="#746B63"
+            color={theme.colors.textSecondary}
           />
 
           <Text style={styles.stateTitle}>
@@ -252,11 +620,13 @@ export default function RecipeDetailsScreen({
   if (!meal) {
     return (
       <SafeAreaView style={styles.stateScreen}>
+        <StatusBar style={theme.statusBar} />
+
         <View style={styles.stateContainer}>
           <Feather
             name="search"
             size={42}
-            color="#746B63"
+            color={theme.colors.textSecondary}
           />
 
           <Text style={styles.stateTitle}>
@@ -286,6 +656,8 @@ export default function RecipeDetailsScreen({
       style={styles.safeArea}
       edges={["top"]}
     >
+      <StatusBar style={theme.statusBar} />
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -305,7 +677,7 @@ export default function RecipeDetailsScreen({
               <Feather
                 name="image"
                 size={44}
-                color="#746B63"
+                color={theme.colors.textSecondary}
               />
 
               <Text style={styles.fallbackText}>
@@ -326,7 +698,7 @@ export default function RecipeDetailsScreen({
               <Feather
                 name="arrow-left"
                 size={22}
-                color="#34251F"
+                color={theme.colors.text}
               />
             </Pressable>
 
@@ -364,7 +736,7 @@ export default function RecipeDetailsScreen({
                 <Feather
                   name="share-2"
                   size={20}
-                  color="#34251F"
+                  color={theme.colors.text}
                 />
               </Pressable>
             </View>
@@ -441,7 +813,7 @@ export default function RecipeDetailsScreen({
                       style={[
                         styles.ingredientRow,
                         index !== ingredients.length - 1 &&
-                        styles.ingredientBorder,
+                          styles.ingredientBorder,
                       ]}
                       onPress={() =>
                         handleIngredientToggle(item.ingredient)
@@ -461,8 +833,8 @@ export default function RecipeDetailsScreen({
                           size={20}
                           color={
                             isChecked
-                              ? "#39834A"
-                              : "#746B63"
+                              ? theme.colors.success
+                              : theme.colors.textSecondary
                           }
                         />
 
@@ -470,7 +842,7 @@ export default function RecipeDetailsScreen({
                           style={[
                             styles.ingredientName,
                             isChecked &&
-                            styles.checkedIngredient,
+                              styles.checkedIngredient,
                           ]}
                         >
                           {item.ingredient}
@@ -547,7 +919,7 @@ export default function RecipeDetailsScreen({
                   <Feather
                     name="external-link"
                     size={18}
-                    color="#34251F"
+                    color={theme.colors.text}
                   />
 
                   <Text style={styles.linkText}>
@@ -567,7 +939,7 @@ export default function RecipeDetailsScreen({
                   <Feather
                     name="youtube"
                     size={18}
-                    color="#CF0F0F"
+                    color={theme.colors.danger}
                   />
 
                   <Text style={styles.linkText}>
@@ -582,348 +954,3 @@ export default function RecipeDetailsScreen({
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#FFF8EC",
-  },
-
-  scrollContent: {
-    paddingBottom: 32,
-  },
-
-  // Hero
-  heroContainer: {
-    width: "100%",
-    aspectRatio: 4 / 3,
-    backgroundColor: "#F1F5DB",
-    position: "relative",
-  },
-
-  heroImage: {
-    width: "100%",
-    height: "100%",
-  },
-
-  heroFallback: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 10,
-  },
-
-  fallbackText: {
-    color: "#746B63",
-    fontSize: 13,
-  },
-
-  heroHeader: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: 16,
-  },
-
-  // Groups the favourite and share buttons on the right.
-  heroActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-
-  // Shared style for the back, favourite, and share buttons.
-  heroActionButton: {
-    width: 44,
-    height: 44,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 22,
-    backgroundColor: "rgba(255,255,255,0.95)",
-    elevation: 2,
-  },
-
-  // Main Content
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    gap: 24,
-  },
-
-  overviewSection: {
-    gap: 10,
-  },
-
-  badgeContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: 8,
-  },
-
-  badge: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 20,
-  },
-
-  areaBadge: {
-    backgroundColor: "#F1F5DB",
-  },
-
-  categoryBadge: {
-    backgroundColor: "#FFE52A",
-  },
-
-  tagBadge: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E9DED1",
-  },
-
-  badgeText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#34251F",
-  },
-
-  tagText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#746B63",
-  },
-
-  recipeTitle: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: "800",
-    letterSpacing: -0.5,
-    color: "#34251F",
-  },
-
-  recipeDescription: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: "#746B63",
-  },
-
-  // Sections
-  section: {
-    gap: 12,
-  },
-
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-
-  sectionTitle: {
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: "700",
-    color: "#34251F",
-  },
-
-  sectionSubtitle: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#746B63",
-  },
-
-  // Ingredients
-  ingredientsCard: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E9DED1",
-    borderRadius: 20,
-    overflow: "hidden",
-  },
-
-  ingredientRow: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-
-  ingredientBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#E9DED1",
-  },
-
-  ingredientInfo: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-
-  ingredientName: {
-    flex: 1,
-    fontSize: 15,
-    lineHeight: 22,
-    color: "#34251F",
-  },
-
-  checkedIngredient: {
-    color: "#746B63",
-    textDecorationLine: "line-through",
-  },
-
-  measurement: {
-    maxWidth: "40%",
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "600",
-    color: "#746B63",
-    textAlign: "right",
-  },
-
-  // Instructions
-  instructionsContainer: {
-    gap: 12,
-  },
-
-  instructionCard: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    padding: 16,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E9DED1",
-    borderRadius: 20,
-  },
-
-  stepNumber: {
-    width: 28,
-    height: 28,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 14,
-    backgroundColor: "#F79A19",
-  },
-
-  stepNumberText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#34251F",
-  },
-
-  instructionText: {
-    flex: 1,
-    fontSize: 15,
-    lineHeight: 23,
-    color: "#34251F",
-  },
-
-  // Optional Links
-  linkButton: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 16,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E9DED1",
-    borderRadius: 12,
-  },
-
-  linkText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#34251F",
-  },
-
-  // Information Messages
-  infoCard: {
-    padding: 18,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E9DED1",
-    borderRadius: 16,
-  },
-
-  infoText: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: "#746B63",
-    textAlign: "center",
-  },
-
-  // Loading and Error Screens
-  stateScreen: {
-    flex: 1,
-    justifyContent: "center",
-    backgroundColor: "#FFF8EC",
-  },
-
-  stateContainer: {
-    alignItems: "center",
-    padding: 24,
-    gap: 14,
-  },
-
-  stateTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#34251F",
-    textAlign: "center",
-  },
-
-  stateMessage: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: "#746B63",
-    textAlign: "center",
-  },
-
-  retryButton: {
-    minHeight: 46,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
-    backgroundColor: "#F79A19",
-    borderRadius: 12,
-  },
-
-  retryText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#34251F",
-  },
-
-  backTextButton: {
-    padding: 12,
-  },
-
-  backText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#746B63",
-  },
-
-  backButtonLarge: {
-    minHeight: 46,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 28,
-    backgroundColor: "#F79A19",
-    borderRadius: 12,
-  },
-
-  backButtonText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#34251F",
-  },
-});

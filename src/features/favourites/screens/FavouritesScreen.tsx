@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Modal,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
@@ -27,14 +28,221 @@ import {
 
 import type { FavouriteRecipe } from "../favouriteTypes";
 
+import { useAppTheme } from "../../theme/useAppTheme";
+import type { AppTheme } from "../../../theme/themes";
+
 type Props = NativeStackScreenProps<
   FavouritesStackParamList,
   "FavouritesList"
 >;
 
+function createStyles(theme: AppTheme) {
+  const colors = theme.colors;
+
+  return StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+
+    container: {
+      flex: 1,
+      paddingHorizontal: 20,
+      paddingTop: 16,
+      backgroundColor: colors.background,
+    },
+
+    // Header
+    header: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "flex-start",
+      gap: 12,
+      marginBottom: 24,
+    },
+
+    headerTextContainer: {
+      flex: 1,
+      gap: 4,
+    },
+
+    headerTitle: {
+      fontSize: 26,
+      lineHeight: 32,
+      fontWeight: "800",
+      letterSpacing: -0.5,
+      color: colors.text,
+    },
+
+    headerSubtitle: {
+      fontSize: 15,
+      lineHeight: 22,
+      color: colors.textSecondary,
+    },
+
+    // Saved Count Badge
+    countBadge: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      marginTop: 4,
+      borderRadius: 20,
+      backgroundColor: colors.surfaceSecondary,
+    },
+
+    countText: {
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: "600",
+      color: colors.text,
+    },
+
+    // Recipe Grid
+    gridContent: {
+      paddingBottom: 24,
+    },
+
+    gridRow: {
+      gap: 16,
+      marginBottom: 16,
+    },
+
+    // Empty State
+    emptyState: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: 24,
+      paddingBottom: 40,
+      gap: 14,
+    },
+
+    emptyIconContainer: {
+      width: 64,
+      height: 64,
+      justifyContent: "center",
+      alignItems: "center",
+      borderRadius: 32,
+      backgroundColor: colors.tint,
+    },
+
+    emptyTitle: {
+      fontSize: 18,
+      lineHeight: 24,
+      fontWeight: "700",
+      color: colors.text,
+      textAlign: "center",
+    },
+
+    emptyDescription: {
+      fontSize: 15,
+      lineHeight: 22,
+      color: colors.textSecondary,
+      textAlign: "center",
+    },
+
+    discoverButton: {
+      minHeight: 48,
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: 24,
+      paddingVertical: 12,
+      marginTop: 4,
+      borderRadius: 12,
+      backgroundColor: colors.primary,
+    },
+
+    discoverButtonText: {
+      fontSize: 16,
+      lineHeight: 22,
+      fontWeight: "700",
+      color: colors.primaryText,
+    },
+
+    // Removal Confirmation Dialog
+    modalOverlay: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: 24,
+      backgroundColor: colors.modalOverlay,
+    },
+
+    dialogCard: {
+      width: "100%",
+      maxWidth: 340,
+      padding: 24,
+      gap: 16,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      elevation: 5,
+    },
+
+    dialogTitle: {
+      fontSize: 18,
+      lineHeight: 24,
+      fontWeight: "700",
+      color: colors.text,
+    },
+
+    dialogDescription: {
+      fontSize: 13,
+      lineHeight: 20,
+      color: colors.textSecondary,
+    },
+
+    dialogActions: {
+      flexDirection: "row",
+      gap: 12,
+    },
+
+    cancelButton: {
+      flex: 1,
+      minHeight: 44,
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+
+    cancelButtonText: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.text,
+    },
+
+    confirmButton: {
+      flex: 1,
+      minHeight: 44,
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: 12,
+      borderRadius: 12,
+      backgroundColor: colors.danger,
+    },
+
+    confirmButtonText: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: theme.mode === "dark" ? "#1E1512" : "#FFFFFF",
+    },
+  });
+}
+
 export default function FavouritesScreen({
   navigation,
 }: Props) {
+  const { theme } = useAppTheme();
+
+  const styles = useMemo(
+    () => createStyles(theme),
+    [theme]
+  );
+
   // Retrieve the authenticated user's ID.
   const userId = useAppSelector((state) => state.auth.userId);
 
@@ -97,6 +305,8 @@ export default function FavouritesScreen({
       style={styles.safeArea}
       edges={["top"]}
     >
+      <StatusBar style={theme.statusBar} />
+
       <View style={styles.container}>
         {/* Header */}
         <View style={styles.header}>
@@ -145,7 +355,7 @@ export default function FavouritesScreen({
               <Feather
                 name="heart"
                 size={32}
-                color="#EF493D"
+                color={theme.colors.accent}
               />
             </View>
 
@@ -218,195 +428,3 @@ export default function FavouritesScreen({
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#FFF8EC",
-  },
-
-  container: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 16,
-  },
-
-  // Header
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: 12,
-    marginBottom: 24,
-  },
-
-  headerTextContainer: {
-    flex: 1,
-    gap: 4,
-  },
-
-  headerTitle: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: "800",
-    letterSpacing: -0.5,
-    color: "#34251F",
-  },
-
-  headerSubtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: "#746B63",
-  },
-
-  // Saved Count Badge
-  countBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginTop: 4,
-    borderRadius: 20,
-    backgroundColor: "#F1F5DB",
-  },
-
-  countText: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "600",
-    color: "#34251F",
-  },
-
-  // Recipe Grid
-  gridContent: {
-    paddingBottom: 24,
-  },
-
-  gridRow: {
-    gap: 16,
-    marginBottom: 16,
-  },
-
-  // Empty State
-  emptyState: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-    gap: 14,
-  },
-
-  emptyIconContainer: {
-    width: 64,
-    height: 64,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 32,
-    backgroundColor: "#FFEEE0",
-  },
-
-  emptyTitle: {
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: "700",
-    color: "#34251F",
-    textAlign: "center",
-  },
-
-  emptyDescription: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: "#746B63",
-    textAlign: "center",
-  },
-
-  discoverButton: {
-    minHeight: 48,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    marginTop: 4,
-    borderRadius: 12,
-    backgroundColor: "#F79A19",
-  },
-
-  discoverButtonText: {
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: "700",
-    color: "#34251F",
-  },
-
-  // Removal Confirmation Dialog
-  modalOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
-    backgroundColor: "rgba(52,37,31,0.40)",
-  },
-
-  dialogCard: {
-    width: "100%",
-    maxWidth: 340,
-    padding: 24,
-    gap: 16,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#E9DED1",
-    backgroundColor: "#FFFFFF",
-    elevation: 5,
-  },
-
-  dialogTitle: {
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: "700",
-    color: "#34251F",
-  },
-
-  dialogDescription: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: "#746B63",
-  },
-
-  dialogActions: {
-    flexDirection: "row",
-    gap: 12,
-  },
-
-  cancelButton: {
-    flex: 1,
-    minHeight: 44,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E9DED1",
-    backgroundColor: "#FFFFFF",
-  },
-
-  cancelButtonText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#34251F",
-  },
-
-  confirmButton: {
-    flex: 1,
-    minHeight: 44,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    backgroundColor: "#CF0F0F",
-  },
-
-  confirmButtonText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#FFFFFF",
-  },
-});

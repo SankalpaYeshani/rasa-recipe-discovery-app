@@ -1,9 +1,17 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Provider } from "react-redux";
-import { NavigationContainer } from "@react-navigation/native";
+import {
+  NavigationContainer,
+  DefaultTheme,
+  DarkTheme,
+} from "@react-navigation/native";
+import { StatusBar } from "expo-status-bar";
+import { View } from "react-native";
+import { PersistGate } from "redux-persist/integration/react";
 
 import { store, persistor } from "./src/store/store";
 import RootNavigator from "./src/navigation/RootNavigator";
+import { useAppTheme } from "./src/features/theme/useAppTheme";
 
 import {
   AuthApiError,
@@ -21,9 +29,6 @@ import {
   setCredentials,
   setAuthInitialized,
 } from "./src/features/auth/authSlice";
-
-import { ActivityIndicator, View } from "react-native";
-import { PersistGate } from "redux-persist/integration/react";
 
 // Check whether an error is caused by a temporary network or server problem.
 function isTemporaryApiFailure(error: unknown): boolean {
@@ -52,6 +57,47 @@ function isInvalidRefreshToken(error: unknown): boolean {
   return (
     error instanceof AuthApiError &&
     [400, 401, 403].includes(error.status ?? 0)
+  );
+}
+
+// Apply the saved theme to the application root and navigation.
+function AppContent() {
+  const { theme, isDark } = useAppTheme();
+
+  const navigationTheme = useMemo(() => {
+    const baseTheme = isDark ? DarkTheme : DefaultTheme;
+
+    return {
+      ...baseTheme,
+      colors: {
+        ...baseTheme.colors,
+        primary: theme.colors.primary,
+        background: theme.colors.background,
+        card: theme.colors.surface,
+        text: theme.colors.text,
+        border: theme.colors.border,
+        notification: theme.colors.accent,
+      },
+    };
+  }, [isDark, theme]);
+
+  return (
+    <>
+      <StatusBar style={theme.statusBar} />
+
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: theme.colors.background,
+        }}
+      >
+        <View style={{ flex: 1 }}>
+          <NavigationContainer theme={navigationTheme}>
+            <RootNavigator />
+          </NavigationContainer>
+        </View>
+      </View>
+    </>
   );
 }
 
@@ -274,41 +320,12 @@ export default function App() {
   }, []);
 
   return (
-    // Provide the Redux store to the entire application.
     <Provider store={store}>
-      {/* Wait until persisted Redux data has been restored. */}
       <PersistGate
-        loading={
-          <View
-            style={{
-              flex: 1,
-              justifyContent: "center",
-              alignItems: "center",
-              backgroundColor: "#FFF8EC",
-            }}
-          >
-            <ActivityIndicator
-              size="large"
-              color="#F79A19"
-            />
-          </View>
-        }
+        loading={null}
         persistor={persistor}
       >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: "#FFF8EC",
-          }}
-        >
-
-          {/* Keep the navigation area in the remaining available space. */}
-          <View style={{ flex: 1 }}>
-            <NavigationContainer>
-              <RootNavigator />
-            </NavigationContainer>
-          </View>
-        </View>
+        <AppContent />
       </PersistGate>
     </Provider>
   );

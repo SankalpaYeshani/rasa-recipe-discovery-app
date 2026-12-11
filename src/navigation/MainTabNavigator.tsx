@@ -1,3 +1,4 @@
+
 import {
   BottomTabBar,
   createBottomTabNavigator,
@@ -12,10 +13,19 @@ import FavouritesStackNavigator from "./FavouritesStackNavigator";
 import ProfileStackNavigator from "./ProfileStackNavigator";
 
 import OfflineBanner from "../components/OfflineBanner";
+import { useAppTheme } from "../features/theme/useAppTheme";
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export default function MainTabNavigator() {
+  const { theme } = useAppTheme();
+
+  const styles = StyleSheet.create({
+    tabBarContainer: {
+      backgroundColor: theme.colors.background,
+    },
+  });
+
   return (
     <Tab.Navigator
       // Display the offline notification above the bottom navigation.
@@ -28,11 +38,11 @@ export default function MainTabNavigator() {
       )}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#EF493D",
-        tabBarInactiveTintColor: "#746B63",
+        tabBarActiveTintColor: theme.colors.accent,
+        tabBarInactiveTintColor: theme.colors.textSecondary,
         tabBarStyle: {
-          backgroundColor: "#FFFFFF",
-          borderTopColor: "#E9DED1",
+          backgroundColor: theme.colors.surface,
+          borderTopColor: theme.colors.border,
           height: 60,
           paddingBottom: 8,
           paddingTop: 6,
@@ -81,9 +91,3 @@ export default function MainTabNavigator() {
     </Tab.Navigator>
   );
 }
-
-const styles = StyleSheet.create({
-  tabBarContainer: {
-    backgroundColor: "#FFF8EC",
-  },
-});

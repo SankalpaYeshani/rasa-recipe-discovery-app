@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -9,6 +10,7 @@ import {
   StyleSheet,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
 import type { HomeStackParamList } from "../../../navigation/types";
@@ -22,14 +24,240 @@ import {
 import type { MealPreview } from "../mealTypes";
 import RecipeCard from "../components/RecipeCard";
 
+import { useAppTheme } from "../../theme/useAppTheme";
+import type { AppTheme } from "../../../theme/themes";
+
 type Props = NativeStackScreenProps<
   HomeStackParamList,
   "SearchResults"
 >;
 
+function createStyles(theme: AppTheme) {
+  const colors = theme.colors;
+
+  return StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    container: {
+      flexGrow: 1,
+      paddingHorizontal: 20,
+      paddingTop: 16,
+      paddingBottom: 32,
+      gap: 12,
+      backgroundColor: colors.background,
+    },
+
+    // Header
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    backButton: {
+      width: 44,
+      height: 44,
+      justifyContent: "center",
+      alignItems: "center",
+      marginLeft: -8,
+      borderRadius: 22,
+    },
+    backIcon: {
+      fontSize: 34,
+      color: colors.text,
+      lineHeight: 38,
+    },
+    heading: {
+      fontSize: 22,
+      lineHeight: 28,
+      fontWeight: "700",
+      color: colors.text,
+    },
+
+    // Search
+    searchContainer: {
+      minHeight: 52,
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 16,
+      backgroundColor: colors.inputBackground,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 16,
+    },
+    searchIcon: {
+      fontSize: 25,
+      color: colors.textSecondary,
+      marginRight: 12,
+    },
+    searchInput: {
+      flex: 1,
+      fontSize: 15,
+      color: colors.text,
+      paddingVertical: 10,
+    },
+    clearButton: {
+      width: 36,
+      height: 36,
+      justifyContent: "center",
+      alignItems: "center",
+      borderRadius: 18,
+    },
+    clearText: {
+      fontSize: 25,
+      color: colors.textSecondary,
+    },
+
+    // Categories
+    categoryScroll: {
+      flexGrow: 0,
+    },
+    categoryList: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingVertical: 4,
+    },
+    categoryChip: {
+      minHeight: 40,
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: 16,
+      borderRadius: 30,
+      borderWidth: 1,
+    },
+    selectedChip: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    defaultChip: {
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+    },
+    categoryText: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.text,
+    },
+    selectedCategoryText: {
+      color: colors.primaryText,
+    },
+    categoryLoading: {
+      height: 24,
+      justifyContent: "center",
+      alignItems: "flex-start",
+    },
+    categoryError: {
+      alignItems: "center",
+      gap: 8,
+    },
+
+    // Results
+    resultsHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    resultsText: {
+      flex: 1,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    refreshWarning: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+      padding: 10,
+      backgroundColor: colors.tint,
+      borderRadius: 10,
+    },
+    refreshWarningText: {
+      flex: 1,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    refreshRetryText: {
+      fontSize: 12,
+      fontWeight: "700",
+      color: colors.danger,
+    },
+    recipeGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      rowGap: 16,
+    },
+    recipeCardWrapper: {
+      width: "48%",
+      minHeight: 190,
+    },
+
+    // Loading, Error and Empty States
+    stateContainer: {
+      minHeight: 180,
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 12,
+    },
+    stateCard: {
+      minHeight: 220,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 24,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 20,
+      gap: 10,
+    },
+    stateIcon: {
+      fontSize: 36,
+      color: colors.textSecondary,
+    },
+    stateTitle: {
+      fontSize: 18,
+      fontWeight: "700",
+      color: colors.text,
+      textAlign: "center",
+    },
+    stateMessage: {
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.textSecondary,
+      textAlign: "center",
+    },
+    errorText: {
+      fontSize: 13,
+      color: colors.danger,
+    },
+    retryButton: {
+      minHeight: 44,
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: 20,
+      backgroundColor: colors.primary,
+      borderRadius: 10,
+    },
+    retryText: {
+      fontSize: 13,
+      fontWeight: "700",
+      color: colors.primaryText,
+    },
+  });
+}
+
 export default function SearchResultsScreen({
   navigation,
 }: Props) {
+  const { theme } = useAppTheme();
+
+  const styles = useMemo(
+    () => createStyles(theme),
+    [theme]
+  );
+
   // Search input
   const [searchText, setSearchText] = useState("");
 
@@ -170,6 +398,8 @@ export default function SearchResultsScreen({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <StatusBar style={theme.statusBar} />
+
       <ScrollView
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
@@ -196,7 +426,7 @@ export default function SearchResultsScreen({
           <TextInput
             style={styles.searchInput}
             placeholder="Search recipes by name"
-            placeholderTextColor="#746B63"
+            placeholderTextColor={theme.colors.placeholder}
             value={searchText}
             onChangeText={setSearchText}
             autoCorrect={false}
@@ -219,7 +449,10 @@ export default function SearchResultsScreen({
         {/* Category Chips */}
         {categoriesLoading && categories.length === 0 ? (
           <View style={styles.categoryLoading}>
-            <ActivityIndicator size="small" color="#F79A19" />
+            <ActivityIndicator
+              size="small"
+              color={theme.colors.primary}
+            />
           </View>
         ) : categoriesError && categories.length === 0 ? (
           <View style={styles.categoryError}>
@@ -255,7 +488,15 @@ export default function SearchResultsScreen({
                 selected: allCategoriesSelected,
               }}
             >
-              <Text style={styles.categoryText}>All</Text>
+              <Text
+                style={[
+                  styles.categoryText,
+                  allCategoriesSelected &&
+                    styles.selectedCategoryText,
+                ]}
+              >
+                All
+              </Text>
             </Pressable>
 
             {/* Available Categories */}
@@ -279,7 +520,12 @@ export default function SearchResultsScreen({
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
                 >
-                  <Text style={styles.categoryText}>
+                  <Text
+                    style={[
+                      styles.categoryText,
+                      isSelected && styles.selectedCategoryText,
+                    ]}
+                  >
                     {category.strCategory}
                   </Text>
                 </Pressable>
@@ -303,11 +549,10 @@ export default function SearchResultsScreen({
                     : ""}
               </Text>
 
-              {/* Show a small indicator without hiding existing recipes. */}
               {isRefreshing && recipes.length > 0 && (
                 <ActivityIndicator
                   size="small"
-                  color="#F79A19"
+                  color={theme.colors.primary}
                   accessibilityLabel="Refreshing recipes"
                 />
               )}
@@ -319,7 +564,7 @@ export default function SearchResultsScreen({
           <View style={styles.stateContainer}>
             <ActivityIndicator
               size="large"
-              color="#F79A19"
+              color={theme.colors.primary}
             />
 
             <Text style={styles.stateMessage}>
@@ -428,211 +673,3 @@ export default function SearchResultsScreen({
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#FFF8EC",
-  },
-  container: {
-    flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 32,
-    gap: 12,
-  },
-
-  // Header
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    justifyContent: "center",
-    alignItems: "center",
-    marginLeft: -8,
-    borderRadius: 22,
-  },
-  backIcon: {
-    fontSize: 34,
-    color: "#34251F",
-    lineHeight: 38,
-  },
-  heading: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: "700",
-    color: "#34251F",
-  },
-
-  // Search
-  searchContainer: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E9DED1",
-    borderRadius: 16,
-  },
-  searchIcon: {
-    fontSize: 25,
-    color: "#746B63",
-    marginRight: 12,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 15,
-    color: "#34251F",
-    paddingVertical: 10,
-  },
-  clearButton: {
-    width: 36,
-    height: 36,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 18,
-  },
-  clearText: {
-    fontSize: 25,
-    color: "#746B63",
-  },
-
-  // Categories
-  categoryScroll: {
-    flexGrow: 0,
-  },
-  categoryList: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingVertical: 4,
-  },
-  categoryChip: {
-    minHeight: 40,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    borderRadius: 30,
-    borderWidth: 1,
-  },
-  selectedChip: {
-    backgroundColor: "#F79A19",
-    borderColor: "#F79A19",
-  },
-  defaultChip: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#E9DED1",
-  },
-  categoryText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#34251F",
-  },
-  categoryLoading: {
-    height: 24,
-    justifyContent: "center",
-    alignItems: "flex-start",
-  },
-  categoryError: {
-    alignItems: "center",
-    gap: 8,
-  },
-
-  // Results
-  resultsHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  resultsText: {
-    flex: 1,
-    fontSize: 13,
-    color: "#746B63",
-  },
-  refreshWarning: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-    padding: 10,
-    backgroundColor: "#FFEEE0",
-    borderRadius: 10,
-  },
-  refreshWarningText: {
-    flex: 1,
-    fontSize: 12,
-    color: "#746B63",
-  },
-  refreshRetryText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#CF0F0F",
-  },
-  recipeGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 16,
-  },
-  recipeCardWrapper: {
-    width: "48%",
-    minHeight: 190,
-  },
-
-  // Loading, error and empty states
-  stateContainer: {
-    minHeight: 180,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 12,
-  },
-  stateCard: {
-    minHeight: 220,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E9DED1",
-    borderRadius: 20,
-    gap: 10,
-  },
-  stateIcon: {
-    fontSize: 36,
-    color: "#746B63",
-  },
-  stateTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#34251F",
-    textAlign: "center",
-  },
-  stateMessage: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: "#746B63",
-    textAlign: "center",
-  },
-  errorText: {
-    fontSize: 13,
-    color: "#CF0F0F",
-  },
-  retryButton: {
-    minHeight: 44,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    backgroundColor: "#F79A19",
-    borderRadius: 10,
-  },
-  retryText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#34251F",
-  },
-});

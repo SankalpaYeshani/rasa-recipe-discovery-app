@@ -21,6 +21,10 @@ import favouritesReducer, {
   type FavouritesState,
 } from "../features/favourites/favouritesSlice";
 
+import themeReducer, {
+  type ThemeState,
+} from "../features/theme/themeSlice";
+
 import type { FavouriteRecipe } from "../features/favourites/favouriteTypes";
 
 import { mealsApi } from "../features/recipes/mealsApi";
@@ -121,6 +125,20 @@ const persistedFavouritesReducer = persistReducer(
   favouritesReducer
 );
 
+// Persist only the selected theme mode using AsyncStorage.
+const themePersistConfig: PersistConfig<ThemeState> = {
+  key: "rasa-theme",
+  storage: AsyncStorage,
+  version: 1,
+  whitelist: ["mode"],
+};
+
+// Wrap the theme reducer with Redux Persist.
+const persistedThemeReducer = persistReducer(
+  themePersistConfig,
+  themeReducer
+);
+
 // Configure the central Redux store.
 export const store = configureStore({
   reducer: {
@@ -129,6 +147,9 @@ export const store = configureStore({
 
     // Only favourites are persisted.
     favourites: persistedFavouritesReducer,
+
+    // Only the selected theme mode is persisted.
+    theme: persistedThemeReducer,
 
     // RTK Query cache remains outside Redux Persist.
     [mealsApi.reducerPath]: mealsApi.reducer,
