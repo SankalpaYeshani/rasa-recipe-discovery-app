@@ -8,19 +8,23 @@ import {
 import { Feather } from "@expo/vector-icons";
 
 import { useNetworkStatus } from "../hooks/useNetworkStatus";
-import { useAppTheme } from "../features/theme/useAppTheme";
-import type { AppTheme } from "../theme/themes";
 
-function createStyles(theme: AppTheme) {
-  const isDark = theme.mode === "dark";
+const OFFLINE_COLORS = {
+  background: "#2B1F1A",
+  iconBackground: "#362721",
+  title: "#FFF8EC",
+  subtitle: "#C7B8AE",
+  accent: "#F79A19",
+};
 
+function createStyles() {
   return StyleSheet.create({
     container: {
       alignSelf: "center",
       width: "92%",
       flexDirection: "row",
       alignItems: "center",
-      backgroundColor: isDark ? theme.colors.surface : "#34251F",
+      backgroundColor: OFFLINE_COLORS.background,
       borderRadius: 16,
       paddingHorizontal: 16,
       paddingVertical: 12,
@@ -28,7 +32,6 @@ function createStyles(theme: AppTheme) {
       marginBottom: 10,
       gap: 12,
 
-      // Add a subtle shadow to create the floating card appearance.
       elevation: 5,
       shadowColor: "#000000",
       shadowOffset: {
@@ -45,9 +48,7 @@ function createStyles(theme: AppTheme) {
       borderRadius: 19,
       justifyContent: "center",
       alignItems: "center",
-      backgroundColor: isDark
-        ? theme.colors.surfaceSecondary
-        : "#4A382F",
+      backgroundColor: OFFLINE_COLORS.iconBackground,
     },
 
     textContainer: {
@@ -58,23 +59,22 @@ function createStyles(theme: AppTheme) {
     title: {
       fontSize: 14,
       fontWeight: "700",
-      color: theme.colors.text,
+      color: OFFLINE_COLORS.title,
     },
 
     subtitle: {
       fontSize: 12,
-      color: theme.colors.textSecondary,
+      color: OFFLINE_COLORS.subtitle,
     },
   });
 }
 
 export default function OfflineBanner() {
   const { isOffline } = useNetworkStatus();
-  const { theme } = useAppTheme();
 
   const styles = useMemo(
-    () => createStyles(theme),
-    [theme]
+    () => createStyles(),
+    []
   );
 
   // Hide the notification when internet connectivity is available.
@@ -89,16 +89,14 @@ export default function OfflineBanner() {
       accessibilityLiveRegion="polite"
       accessibilityLabel="You're offline. Using saved recipes."
     >
-      {/* Offline Wi-Fi Icon */}
       <View style={styles.iconContainer}>
         <Feather
           name="wifi-off"
           size={20}
-          color={theme.colors.warning}
+          color={OFFLINE_COLORS.accent}
         />
       </View>
 
-      {/* Offline Notification Information */}
       <View style={styles.textContainer}>
         <Text style={styles.title}>
           You&apos;re offline
@@ -109,11 +107,10 @@ export default function OfflineBanner() {
         </Text>
       </View>
 
-      {/* Offline Status Indicator */}
       <Feather
         name="alert-circle"
         size={20}
-        color={theme.colors.warning}
+        color={OFFLINE_COLORS.accent}
       />
     </View>
   );
