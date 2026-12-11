@@ -1,19 +1,19 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
     View,
     Text,
     StyleSheet,
     Animated,
-    Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import type { AuthStackParamList } from "../../../navigation/types";
+import ForkKnifeIcon from "../../../components/ForkKnifeIcon";
 import { useAppTheme } from "../../theme/useAppTheme";
 import type { AppTheme } from "../../../theme/themes";
 
-type Props = NativeStackScreenProps<AuthStackParamList, "Splash">;
+type Props = {
+    progress: Animated.Value;
+};
 
 const createStyles = (theme: AppTheme) =>
     StyleSheet.create({
@@ -70,12 +70,6 @@ const createStyles = (theme: AppTheme) =>
             alignItems: "center",
             justifyContent: "center",
             elevation: 2,
-        },
-
-        logoLetter: {
-            fontSize: 38,
-            fontWeight: "800",
-            color: theme.colors.accent,
         },
 
         logoBadge: {
@@ -141,45 +135,11 @@ const createStyles = (theme: AppTheme) =>
             backgroundColor: theme.colors.primary,
         },
 
-        continueButton: {
-            paddingVertical: 8,
-            paddingHorizontal: 16,
-        },
-
-        continueButtonPressed: {
-            opacity: 0.6,
-        },
-
-        continueText: {
-            fontSize: 12,
-            lineHeight: 16,
-            fontWeight: "600",
-            color: theme.colors.textSecondary,
-        },
     });
 
-export default function SplashScreen({ navigation }: Props) {
-    const [progress] = useState(() => new Animated.Value(0));
+export default function SplashScreen({ progress }: Props) {
     const { theme } = useAppTheme();
     const styles = useMemo(() => createStyles(theme), [theme]);
-
-    useEffect(() => {
-        const animation = Animated.timing(progress, {
-            toValue: 100,
-            duration: 1800,
-            useNativeDriver: false,
-        });
-
-        animation.start();
-
-        return () => {
-            animation.stop();
-        };
-    }, [progress]);
-
-    const handleContinue = () => {
-        navigation.replace("Login");
-    };
 
     return (
         <SafeAreaView style={styles.container}>
@@ -192,7 +152,10 @@ export default function SplashScreen({ navigation }: Props) {
                     <View style={styles.logoBorder} />
 
                     <View style={styles.logoInner}>
-                        <Text style={styles.logoLetter}>R</Text>
+                        <ForkKnifeIcon
+                            size={34}
+                            color={theme.colors.accent}
+                        />
                     </View>
 
                     <View style={styles.logoBadge}>
@@ -223,20 +186,6 @@ export default function SplashScreen({ navigation }: Props) {
                         ]}
                     />
                 </View>
-
-                <Pressable
-                    onPress={handleContinue}
-                    style={({ pressed }) => [
-                        styles.continueButton,
-                        pressed && styles.continueButtonPressed,
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityLabel="Tap to continue to sign in"
-                >
-                    <Text style={styles.continueText}>
-                        Tap to continue
-                    </Text>
-                </Pressable>
             </View>
         </SafeAreaView>
     );

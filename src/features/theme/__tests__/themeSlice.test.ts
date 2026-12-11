@@ -109,6 +109,9 @@ describe("Theme Configuration", () => {
     expect(selectedTheme.statusBar).toBe("dark");
     expect(selectedTheme.colors.background).toBe("#FFF8EC");
     expect(selectedTheme.colors.surface).toBe("#FFFFFF");
+    expect(selectedTheme.colors.surfaceSecondary).toBe("#F1F5DB");
+    expect(selectedTheme.colors.surfaceWarm).toBe("#FFF8EC");
+    expect(selectedTheme.colors.surfaceFeatured).toBe("#FFEEE0");
   });
 
   // Verify that Dark Mode selects the correct configuration.
@@ -119,6 +122,9 @@ describe("Theme Configuration", () => {
     expect(selectedTheme.statusBar).toBe("light");
     expect(selectedTheme.colors.background).toBe("#1E1512");
     expect(selectedTheme.colors.surface).toBe("#2B1F1A");
+    expect(selectedTheme.colors.surfaceSecondary).toBe("#362721");
+    expect(selectedTheme.colors.surfaceWarm).toBe("#2B1F1A");
+    expect(selectedTheme.colors.surfaceFeatured).toBe("#2B1F1A");
   });
 });
 

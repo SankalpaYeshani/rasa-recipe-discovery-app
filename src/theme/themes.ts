@@ -8,6 +8,8 @@ export const lightTheme = {
     background: "#FFF8EC",
     surface: "#FFFFFF",
     surfaceSecondary: "#F1F5DB",
+    surfaceWarm: "#FFF8EC",
+    surfaceFeatured: "#FFEEE0",
     text: "#34251F",
     textSecondary: "#746B63",
     primary: "#F79A19",
@@ -21,6 +23,7 @@ export const lightTheme = {
     success: "#39834A",
     warning: "#FFE52A",
     modalOverlay: "rgba(52, 37, 31, 0.40)",
+    featuredImageOverlay: "rgba(52, 37, 31, 0.40)",
   },
 };
 
@@ -31,6 +34,8 @@ export const darkTheme = {
     background: "#1E1512",
     surface: "#2B1F1A",
     surfaceSecondary: "#362721",
+    surfaceWarm: "#2B1F1A",
+    surfaceFeatured: "#2B1F1A",
     text: "#FFF8EC",
     textSecondary: "#C7B8AE",
     primary: "#F79A19",
@@ -44,6 +49,7 @@ export const darkTheme = {
     success: "#BBCB64",
     warning: "#FFE52A",
     modalOverlay: "rgba(0, 0, 0, 0.65)",
+    featuredImageOverlay: "rgba(0, 0, 0, 0.30)",
   },
 };
 

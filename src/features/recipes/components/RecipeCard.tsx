@@ -13,6 +13,7 @@ import {
 import type { MealPreview } from "../mealTypes";
 import { useGetRecipeDetailsQuery } from "../mealsApi";
 
+import ForkKnifeIcon from "../../../components/ForkKnifeIcon";
 import FavouriteHeart from "./FavouriteHeart";
 
 import {
@@ -81,12 +82,6 @@ function createStyles(theme: AppTheme) {
       alignItems: "center",
       padding: 8,
       backgroundColor: colors.surfaceSecondary,
-    },
-
-    fallbackText: {
-      color: colors.textSecondary,
-      fontSize: 12,
-      textAlign: "center",
     },
 
     // Favourite Heart Button
@@ -290,9 +285,10 @@ export default function RecipeCard({
             />
           ) : (
             <View style={styles.imageFallback}>
-              <Text style={styles.fallbackText}>
-                Image unavailable
-              </Text>
+              <ForkKnifeIcon
+                size={24}
+                color={theme.colors.textSecondary}
+              />
             </View>
           )}
         </Pressable>

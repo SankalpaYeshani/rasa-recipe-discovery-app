@@ -114,20 +114,35 @@ function createStyles(theme: AppTheme) {
 
     // Featured Recipe
     featuredCard: {
-      flexDirection: "row",
-      height: 225,
-      backgroundColor: colors.surface,
+      height: 250,
+      backgroundColor: colors.surfaceFeatured,
       borderRadius: 20,
       borderWidth: 1,
       borderColor: colors.border,
       overflow: "hidden",
       elevation: theme.mode === "light" ? 2 : 0,
     },
+    featuredCardPressed: {
+      opacity: 0.92,
+    },
     featuredContent: {
+      zIndex: 1,
       flex: 1,
-      justifyContent: "flex-start",
+      justifyContent: "space-between",
       padding: 14,
+    },
+    featuredFooter: {
+      flexDirection: "row",
+      alignItems: "flex-end",
       gap: 12,
+    },
+    featuredDetails: {
+      flex: 1,
+      minWidth: 0,
+      gap: 6,
+    },
+    featuredDetailsFallback: {
+      backgroundColor: colors.surfaceSecondary,
     },
     pickBadge: {
       alignSelf: "flex-start",
@@ -140,41 +155,62 @@ function createStyles(theme: AppTheme) {
       fontWeight: "700",
       letterSpacing: 0.5,
       overflow: "hidden",
-      marginBottom: 10,
     },
     featuredTitle: {
-      height: 78,
-      fontSize: 20,
-      lineHeight: 26,
-      fontWeight: "700",
+      fontSize: 30,
+      lineHeight: 37,
+      fontWeight: "800",
+      color: "#FFFFFF",
+      textShadowColor: "rgba(0, 0, 0, 0.65)",
+      textShadowOffset: { width: 0, height: 1 },
+      textShadowRadius: 2,
+    },
+    featuredTitleFallback: {
       color: colors.text,
     },
     featuredDescription: {
-      fontSize: 12,
-      lineHeight: 17,
-      color: colors.textSecondary,
-      marginTop: 7,
+      fontSize: 15,
+      lineHeight: 20,
+      fontWeight: "600",
+      color: "#FFFFFF",
+      textShadowColor: "rgba(0, 0, 0, 0.65)",
+      textShadowOffset: { width: 0, height: 1 },
+      textShadowRadius: 2,
     },
-    viewRecipeButton: {
-      alignSelf: "stretch",
-      maxWidth: 150,
+    featuredDescriptionFallback: {
+      color: colors.textSecondary,
+    },
+    viewRecipeCue: {
       minHeight: 35,
-      marginTop: "auto",
-      justifyContent: "center",
-      alignItems: "center",
-      paddingHorizontal: 12,
-      backgroundColor: colors.primary,
-      borderRadius: 8,
+      justifyContent: "flex-end",
+      flexShrink: 0,
     },
     viewRecipeText: {
-      fontSize: 12,
+      fontSize: 13,
       fontWeight: "700",
-      color: colors.primaryText,
+      color: "#FFFFFF",
+      textShadowColor: "rgba(0, 0, 0, 0.65)",
+      textShadowOffset: { width: 0, height: 1 },
+      textShadowRadius: 2,
+    },
+    viewRecipeTextFallback: {
+      color: colors.text,
     },
     featuredImageContainer: {
-      flex: 1,
-      minHeight: 180,
+      position: "absolute",
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
       backgroundColor: colors.surfaceSecondary,
+    },
+    featuredScrim: {
+      position: "absolute",
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      backgroundColor: colors.featuredImageOverlay,
     },
     featuredImage: {
       width: "100%",
@@ -193,10 +229,10 @@ function createStyles(theme: AppTheme) {
       textAlign: "center",
     },
     featuredPlaceholder: {
-      height: 225,
+      height: 250,
       justifyContent: "center",
       alignItems: "center",
-      backgroundColor: colors.surface,
+      backgroundColor: colors.surfaceFeatured,
       borderRadius: 20,
       borderWidth: 1,
       borderColor: colors.border,
@@ -509,6 +545,8 @@ export default function HomeScreen({ navigation }: Props) {
   // Check whether the current featured recipe image failed.
   const featuredImageError =
     featuredRecipe?.idMeal === failedFeaturedImageId;
+  const hasFeaturedImage =
+    Boolean(featuredRecipe?.strMealThumb) && !featuredImageError;
 
   // Handle recipe selection.
   const handleOpenRecipe = (recipe: MealPreview) => {
@@ -560,8 +598,6 @@ export default function HomeScreen({ navigation }: Props) {
 
         {/* C. Today's Pick */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeading}>Today&apos;s Pick</Text>
-
           {!featuredRecipe && isRecipeLoading ? (
             <View style={styles.featuredPlaceholder}>
               <ActivityIndicator
@@ -573,53 +609,35 @@ export default function HomeScreen({ navigation }: Props) {
               </Text>
             </View>
           ) : featuredRecipe ? (
-            <View style={styles.featuredCard}>
-              <View style={styles.featuredContent}>
-                <View>
-                  <Text style={styles.pickBadge}>
-                    TODAY&apos;S PICK
-                  </Text>
-
-                  <Text
-                    style={styles.featuredTitle}
-                    numberOfLines={3}
-                  >
-                    {featuredRecipe.strMeal}
-                  </Text>
-
-                  <Text
-                    style={styles.featuredDescription}
-                    numberOfLines={2}
-                  >
-                    A delicious idea from our {activeCategory} collection.
-                  </Text>
-                </View>
-
-                <Pressable
-                  style={styles.viewRecipeButton}
-                  onPress={() => handleOpenRecipe(featuredRecipe)}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.viewRecipeText}>
-                    View Recipe
-                  </Text>
-                </Pressable>
-              </View>
-
+            <Pressable
+              style={({ pressed }) => [
+                styles.featuredCard,
+                pressed && styles.featuredCardPressed,
+              ]}
+              onPress={() => handleOpenRecipe(featuredRecipe)}
+              accessibilityRole="button"
+              accessibilityLabel={`View recipe: ${featuredRecipe.strMeal}`}
+              accessibilityHint="Opens the recipe details"
+            >
               <View style={styles.featuredImageContainer}>
                 {!featuredImageError &&
                   featuredRecipe.strMealThumb ? (
-                  <Image
-                    source={{
-                      uri: featuredRecipe.strMealThumb,
-                    }}
-                    style={styles.featuredImage}
-                    resizeMode="cover"
-                    onError={() =>
-                      setFailedFeaturedImageId(featuredRecipe.idMeal)
-                    }
-                    accessibilityLabel={featuredRecipe.strMeal}
-                  />
+                  <>
+                    <Image
+                      source={{
+                        uri: featuredRecipe.strMealThumb,
+                      }}
+                      style={styles.featuredImage}
+                      resizeMode="cover"
+                      onError={() =>
+                        setFailedFeaturedImageId(featuredRecipe.idMeal)
+                      }
+                    />
+                    <View
+                      pointerEvents="none"
+                      style={styles.featuredScrim}
+                    />
+                  </>
                 ) : (
                   <View style={styles.featuredImageFallback}>
                     <Text style={styles.fallbackText}>
@@ -628,7 +646,55 @@ export default function HomeScreen({ navigation }: Props) {
                   </View>
                 )}
               </View>
-            </View>
+
+              <View style={styles.featuredContent}>
+                <Text style={styles.pickBadge}>
+                  TODAY&apos;S PICK
+                </Text>
+
+                <View style={styles.featuredFooter}>
+                  <View
+                    style={[
+                      styles.featuredDetails,
+                      !hasFeaturedImage && styles.featuredDetailsFallback,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.featuredTitle,
+                        !hasFeaturedImage && styles.featuredTitleFallback,
+                      ]}
+                      numberOfLines={3}
+                    >
+                      {featuredRecipe.strMeal}
+                    </Text>
+
+                    <Text
+                      style={[
+                        styles.featuredDescription,
+                        !hasFeaturedImage &&
+                        styles.featuredDescriptionFallback,
+                      ]}
+                      numberOfLines={2}
+                    >
+                      A delicious idea from our{"\n"}
+                      {activeCategory} collection.
+                    </Text>
+                  </View>
+
+                  <View style={styles.viewRecipeCue}>
+                    <Text
+                      style={[
+                        styles.viewRecipeText,
+                        !hasFeaturedImage && styles.viewRecipeTextFallback,
+                      ]}
+                    >
+                      View recipe {"\u2192"}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </Pressable>
           ) : recipesError ? (
             <View style={styles.messageContainer}>
               <Text style={styles.errorText}>

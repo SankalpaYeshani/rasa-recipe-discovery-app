@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Provider } from "react-redux";
 import {
   NavigationContainer,
@@ -6,11 +6,12 @@ import {
   DarkTheme,
 } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
-import { View } from "react-native";
+import { Animated, Easing, View } from "react-native";
 import { PersistGate } from "redux-persist/integration/react";
 
 import { store, persistor } from "./src/store/store";
 import RootNavigator from "./src/navigation/RootNavigator";
+import SplashScreen from "./src/features/auth/screens/SplashScreen";
 import { useAppTheme } from "./src/features/theme/useAppTheme";
 
 import {
@@ -29,6 +30,8 @@ import {
   setCredentials,
   setAuthInitialized,
 } from "./src/features/auth/authSlice";
+
+const SPLASH_DURATION_MS = 2000;
 
 // Check whether an error is caused by a temporary network or server problem.
 function isTemporaryApiFailure(error: unknown): boolean {
@@ -61,7 +64,13 @@ function isInvalidRefreshToken(error: unknown): boolean {
 }
 
 // Apply the saved theme to the application root and navigation.
-function AppContent() {
+function AppContent({
+  isSplashComplete,
+  splashProgress,
+}: {
+  isSplashComplete: boolean;
+  splashProgress: Animated.Value;
+}) {
   const { theme, isDark } = useAppTheme();
 
   const navigationTheme = useMemo(() => {
@@ -80,6 +89,10 @@ function AppContent() {
       },
     };
   }, [isDark, theme]);
+
+  if (!isSplashComplete) {
+    return <SplashScreen progress={splashProgress} />;
+  }
 
   return (
     <>
@@ -102,6 +115,30 @@ function AppContent() {
 }
 
 export default function App() {
+  const [splashProgress] = useState(
+    () => new Animated.Value(0)
+  );
+  const [isSplashComplete, setIsSplashComplete] = useState(false);
+
+  useEffect(() => {
+    splashProgress.setValue(0);
+
+    const animation = Animated.timing(splashProgress, {
+      toValue: 100,
+      duration: SPLASH_DURATION_MS,
+      easing: Easing.linear,
+      useNativeDriver: false,
+    });
+
+    animation.start(({ finished }) => {
+      if (finished) {
+        setIsSplashComplete(true);
+      }
+    });
+
+    return () => animation.stop();
+  }, [splashProgress]);
+
   // Restore the user's authentication session when the application starts.
   useEffect(() => {
     const restoreSession = async () => {
@@ -322,10 +359,13 @@ export default function App() {
   return (
     <Provider store={store}>
       <PersistGate
-        loading={null}
+        loading={<SplashScreen progress={splashProgress} />}
         persistor={persistor}
       >
-        <AppContent />
+        <AppContent
+          isSplashComplete={isSplashComplete}
+          splashProgress={splashProgress}
+        />
       </PersistGate>
     </Provider>
   );

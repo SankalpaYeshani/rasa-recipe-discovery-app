@@ -69,7 +69,7 @@ function createStyles(theme: AppTheme) {
       alignItems: "center",
       gap: 16,
       padding: 20,
-      backgroundColor: colors.surface,
+      backgroundColor: colors.surfaceWarm,
       borderRadius: 20,
       borderWidth: 1,
       borderColor: colors.border,

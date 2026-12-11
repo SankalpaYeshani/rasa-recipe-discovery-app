@@ -143,29 +143,29 @@ function createStyles(theme: AppTheme) {
     },
 
     areaBadge: {
-      backgroundColor: colors.surfaceSecondary,
+      backgroundColor: colors.primary,
     },
 
     categoryBadge: {
-      backgroundColor: colors.warning,
+      backgroundColor: colors.primary,
     },
 
     tagBadge: {
-      backgroundColor: colors.surface,
+      backgroundColor: colors.primary,
       borderWidth: 1,
-      borderColor: colors.border,
+      borderColor: colors.primary,
     },
 
     badgeText: {
       fontSize: 12,
       fontWeight: "600",
-      color: colors.text,
+      color: colors.primaryText,
     },
 
     tagText: {
       fontSize: 12,
       fontWeight: "600",
-      color: colors.textSecondary,
+      color: colors.primaryText,
     },
 
     recipeTitle: {
