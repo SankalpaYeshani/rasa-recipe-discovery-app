@@ -1,5 +1,4 @@
-
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -21,6 +20,11 @@ import {
 } from "../mealsApi";
 
 import type { MealPreview } from "../mealTypes";
+import {
+  getHomeRecipeCache,
+  saveHomeRecipeCache,
+  type CachedHomeRecipeList,
+} from "../recipeCache";
 
 import RecipeCard from "../components/RecipeCard";
 
@@ -39,6 +43,28 @@ export default function HomeScreen({ navigation }: Props) {
 
   const [failedFeaturedImageId, setFailedFeaturedImageId] =
     useState<string | null>(null);
+
+  const [cachedHomeData, setCachedHomeData] =
+    useState<CachedHomeRecipeList | null>(null);
+
+  // Restore the last cached Home recipe list when the screen opens.
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadCachedRecipes = async () => {
+      const cachedData = await getHomeRecipeCache();
+
+      if (isMounted) {
+        setCachedHomeData(cachedData);
+      }
+    };
+
+    void loadCachedRecipes();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Retrieve available recipe categories.
   const {
@@ -61,9 +87,12 @@ export default function HomeScreen({ navigation }: Props) {
     displayedCategories.splice(6, 0, vegetarianCategory);
   }
 
-  // Automatically use the first API category when nothing is selected.
+  // Use the cached category when the categories API is unavailable.
   const activeCategory =
-    selectedCategory ?? categories[0]?.strCategory ?? null;
+    selectedCategory ??
+    categories[0]?.strCategory ??
+    cachedHomeData?.category ??
+    null;
 
   // Retrieve recipes belonging to the selected category.
   const {
@@ -79,7 +108,25 @@ export default function HomeScreen({ navigation }: Props) {
     }
   );
 
-  const recipes = recipesData?.meals ?? [];
+  const apiRecipes = recipesData?.meals ?? [];
+
+  const cachedRecipesForCategory =
+    cachedHomeData?.category === activeCategory
+      ? cachedHomeData.recipes
+      : [];
+
+  // Prefer fresh API results and fall back to the matching cached list.
+  const recipes =
+    apiRecipes.length > 0 ? apiRecipes : cachedRecipesForCategory;
+
+  // Save only non-empty API results; the cache utility validates the data.
+  useEffect(() => {
+    if (!activeCategory || apiRecipes.length === 0) {
+      return;
+    }
+
+    void saveHomeRecipeCache(activeCategory, apiRecipes);
+  }, [activeCategory, recipesData]);
 
   // First recipe is used as Today's Pick.
   const featuredRecipe = recipes[0];
@@ -321,7 +368,7 @@ export default function HomeScreen({ navigation }: Props) {
             )}
           </View>
 
-          {recipesError ? (
+          {recipesError && recipes.length === 0 ? (
             <View style={styles.messageContainer}>
               <Text style={styles.errorText}>
                 Unable to load recipes. Please try again.
@@ -334,7 +381,8 @@ export default function HomeScreen({ navigation }: Props) {
                 <Text style={styles.retryText}>Try Again</Text>
               </Pressable>
             </View>
-          ) : recipesLoading || recipesFetching ? (
+          ) : recipes.length === 0 &&
+            (recipesLoading || recipesFetching) ? (
             <View style={styles.loadingContainer}>
               <ActivityIndicator
                 size="large"
