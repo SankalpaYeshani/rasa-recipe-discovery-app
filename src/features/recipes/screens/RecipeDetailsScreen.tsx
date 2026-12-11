@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -13,7 +12,7 @@ import {
   Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Feather, MaterialIcons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
 import type {
@@ -24,6 +23,8 @@ import type {
 import { useGetRecipeDetailsQuery } from "../mealsApi";
 import { getMealIngredients } from "../../../utils/ingredients";
 import type { MealDetails } from "../mealTypes";
+
+import FavouriteHeart from "../components/FavouriteHeart";
 
 import {
   useAppDispatch,
@@ -347,18 +348,9 @@ export default function RecipeDetailsScreen({
                 }}
                 disabled={userId === null}
               >
-                <MaterialIcons
-                  name={
-                    isFavourite
-                      ? "favorite"
-                      : "favorite-border"
-                  }
-                  size={20}
-                  color={
-                    isFavourite
-                      ? "#EF493D"
-                      : "#34251F"
-                  }
+                <FavouriteHeart
+                  isFavourite={isFavourite}
+                  size={22}
                 />
               </Pressable>
 

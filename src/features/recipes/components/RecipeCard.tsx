@@ -1,18 +1,18 @@
-
 import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
-  Image,
   Pressable,
-  StyleSheet,
+  Image,
   ActivityIndicator,
+  StyleSheet,
   Alert,
 } from "react-native";
-import { Feather } from "@expo/vector-icons";
 
 import type { MealPreview } from "../mealTypes";
 import { useGetRecipeDetailsQuery } from "../mealsApi";
+
+import FavouriteHeart from "./FavouriteHeart";
 
 import {
   useAppDispatch,
@@ -219,11 +219,9 @@ export default function RecipeCard({
               color="#EF493D"
             />
           ) : (
-            <Feather
-              name="heart"
+            <FavouriteHeart
+              isFavourite={isFavourite}
               size={19}
-              color={isFavourite ? "#EF493D" : "#34251F"}
-              fill={isFavourite ? "#EF493D" : "transparent"}
             />
           )}
         </Pressable>
