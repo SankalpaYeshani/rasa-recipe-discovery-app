@@ -1,6 +1,9 @@
-
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import {
+  BottomTabBar,
+  createBottomTabNavigator,
+} from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
+import { View, StyleSheet } from "react-native";
 
 import type { MainTabParamList } from "./types";
 
@@ -8,11 +11,21 @@ import HomeStackNavigator from "./HomeStackNavigator";
 import FavouritesStackNavigator from "./FavouritesStackNavigator";
 import ProfileStackNavigator from "./ProfileStackNavigator";
 
+import OfflineBanner from "../components/OfflineBanner";
+
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export default function MainTabNavigator() {
   return (
     <Tab.Navigator
+      // Display the offline notification above the bottom navigation.
+      tabBar={(props) => (
+        <View style={styles.tabBarContainer}>
+          <OfflineBanner />
+
+          <BottomTabBar {...props} />
+        </View>
+      )}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: "#EF493D",
@@ -68,3 +81,9 @@ export default function MainTabNavigator() {
     </Tab.Navigator>
   );
 }
+
+const styles = StyleSheet.create({
+  tabBarContainer: {
+    backgroundColor: "#FFF8EC",
+  },
+});

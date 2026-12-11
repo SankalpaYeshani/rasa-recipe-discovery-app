@@ -1,9 +1,8 @@
-
 import { useEffect } from "react";
 import { Provider } from "react-redux";
 import { NavigationContainer } from "@react-navigation/native";
 
-import { store } from "./src/store/store";
+import { store, persistor } from "./src/store/store";
 import RootNavigator from "./src/navigation/RootNavigator";
 
 import {
@@ -12,12 +11,19 @@ import {
   refreshAuthSession,
 } from "./src/features/auth/authApi";
 
-import { getAuthSession, saveAuthSession, removeAuthSession, } from "./src/features/auth/authStorage";
-import { setCredentials, setAuthInitialized, } from "./src/features/auth/authSlice";
+import {
+  getAuthSession,
+  saveAuthSession,
+  removeAuthSession,
+} from "./src/features/auth/authStorage";
+
+import {
+  setCredentials,
+  setAuthInitialized,
+} from "./src/features/auth/authSlice";
 
 import { ActivityIndicator, View } from "react-native";
 import { PersistGate } from "redux-persist/integration/react";
-import { persistor } from "./src/store/store";
 
 // Check whether an error is caused by a temporary network or server problem.
 function isTemporaryApiFailure(error: unknown): boolean {
@@ -50,6 +56,7 @@ function isInvalidRefreshToken(error: unknown): boolean {
 }
 
 export default function App() {
+  // Restore the user's authentication session when the application starts.
   useEffect(() => {
     const restoreSession = async () => {
       try {
@@ -81,7 +88,7 @@ export default function App() {
               })
             );
 
-            // Update the saved first name if it has changed.
+            // Update saved user information if it has changed.
             if (
               refreshToken &&
               restoredFirstName &&
@@ -107,8 +114,7 @@ export default function App() {
 
             return;
           } catch (validationError) {
-            // Preserve the saved session when validation cannot be
-            // completed because of a temporary problem.
+            // Preserve the saved session when validation fails temporarily.
             if (
               isTemporaryApiFailure(validationError) ||
               !isInvalidAccessToken(validationError)
@@ -186,12 +192,11 @@ export default function App() {
           return;
         }
 
-        // Keep the existing first name. Retrieve it from the API only
-        // when it is missing from the previously saved session.
+        // Keep the existing first name and user ID when available.
         let restoredFirstName = firstName?.trim() || null;
         let restoredUserId = userId;
 
-        // Retrieve account information if the saved ID or name is missing.
+        // Retrieve account information if the saved name or ID is missing.
         if (!restoredFirstName || restoredUserId === null) {
           try {
             const refreshedUser = await getCurrentUser(
@@ -203,12 +208,13 @@ export default function App() {
 
             restoredUserId = refreshedUser.id;
           } catch (profileError) {
+            // Clear the session if the refreshed access token is rejected.
             if (isInvalidAccessToken(profileError)) {
               await removeAuthSession();
               return;
             }
 
-            // Keep the saved session if the profile cannot be retrieved.
+            // Preserve the saved session if the profile cannot be retrieved.
             if (accessToken) {
               store.dispatch(
                 setCredentials({
@@ -223,6 +229,7 @@ export default function App() {
           }
         }
 
+        // Ensure the user's first name is available.
         if (!restoredFirstName) {
           await removeAuthSession();
           return;
@@ -263,11 +270,13 @@ export default function App() {
       }
     };
 
-    restoreSession();
+    void restoreSession();
   }, []);
 
   return (
+    // Provide the Redux store to the entire application.
     <Provider store={store}>
+      {/* Wait until persisted Redux data has been restored. */}
       <PersistGate
         loading={
           <View
@@ -286,9 +295,20 @@ export default function App() {
         }
         persistor={persistor}
       >
-        <NavigationContainer>
-          <RootNavigator />
-        </NavigationContainer>
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "#FFF8EC",
+          }}
+        >
+
+          {/* Keep the navigation area in the remaining available space. */}
+          <View style={{ flex: 1 }}>
+            <NavigationContainer>
+              <RootNavigator />
+            </NavigationContainer>
+          </View>
+        </View>
       </PersistGate>
     </Provider>
   );
