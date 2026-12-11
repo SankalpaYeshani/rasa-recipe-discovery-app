@@ -20,6 +20,7 @@ import {
 } from "../mealsApi";
 
 import type { MealPreview } from "../mealTypes";
+
 import {
   getHomeRecipeCache,
   saveHomeRecipeCache,
@@ -47,7 +48,9 @@ export default function HomeScreen({ navigation }: Props) {
   const [cachedHomeData, setCachedHomeData] =
     useState<CachedHomeRecipeList | null>(null);
 
-  // Restore the last cached Home recipe list when the screen opens.
+  const [cacheLoading, setCacheLoading] = useState(true);
+
+  // Restore the previously cached Home recipe list.
   useEffect(() => {
     let isMounted = true;
 
@@ -56,6 +59,7 @@ export default function HomeScreen({ navigation }: Props) {
 
       if (isMounted) {
         setCachedHomeData(cachedData);
+        setCacheLoading(false);
       }
     };
 
@@ -75,6 +79,7 @@ export default function HomeScreen({ navigation }: Props) {
   } = useGetCategoriesQuery();
 
   const categories = categoriesData?.categories ?? [];
+
   const displayedCategories = categories.filter(
     (category) => category.strCategory !== "Vegetarian"
   );
@@ -87,11 +92,11 @@ export default function HomeScreen({ navigation }: Props) {
     displayedCategories.splice(6, 0, vegetarianCategory);
   }
 
-  // Use the cached category when the categories API is unavailable.
+  // Restore the cached category before using the default API category.
   const activeCategory =
     selectedCategory ??
-    categories[0]?.strCategory ??
     cachedHomeData?.category ??
+    (!cacheLoading ? categories[0]?.strCategory : null) ??
     null;
 
   // Retrieve recipes belonging to the selected category.
@@ -110,23 +115,60 @@ export default function HomeScreen({ navigation }: Props) {
 
   const apiRecipes = recipesData?.meals ?? [];
 
-  const cachedRecipesForCategory =
-    cachedHomeData?.category === activeCategory
+  const cachedRecipes =
+    cachedHomeData && cachedHomeData.category === activeCategory
       ? cachedHomeData.recipes
       : [];
 
-  // Prefer fresh API results and fall back to the matching cached list.
+  // Prefer the latest API results and fall back to the cached list.
   const recipes =
-    apiRecipes.length > 0 ? apiRecipes : cachedRecipesForCategory;
+    apiRecipes.length > 0 ? apiRecipes : cachedRecipes;
 
-  // Save only non-empty API results; the cache utility validates the data.
+  // Only show the initial loading screen when no recipes are available.
+  const isRecipeLoading =
+    recipes.length === 0 &&
+    (cacheLoading || recipesLoading || recipesFetching);
+
+  // Track background refresh activity separately from initial loading.
+  const isRefreshing =
+    recipesFetching && recipes.length > 0;
+
+  // Save only successful, valid API responses.
   useEffect(() => {
-    if (!activeCategory || apiRecipes.length === 0) {
-      return;
-    }
+    let isCurrent = true;
 
-    void saveHomeRecipeCache(activeCategory, apiRecipes);
-  }, [activeCategory, recipesData]);
+    const updateRecipeCache = async () => {
+      // Preserve the existing cache when a request fails or returns empty data.
+      if (
+        !activeCategory ||
+        recipesError ||
+        !recipesData?.meals?.length
+      ) {
+        return;
+      }
+
+      await saveHomeRecipeCache(
+        activeCategory,
+        recipesData.meals
+      );
+
+      // Retrieve the updated cache after saving.
+      const updatedCache = await getHomeRecipeCache();
+
+      if (
+        isCurrent &&
+        updatedCache?.category === activeCategory
+      ) {
+        setCachedHomeData(updatedCache);
+      }
+    };
+
+    void updateRecipeCache();
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [activeCategory, recipesData, recipesError]);
 
   // First recipe is used as Today's Pick.
   const featuredRecipe = recipes[0];
@@ -188,8 +230,7 @@ export default function HomeScreen({ navigation }: Props) {
         <View style={styles.section}>
           <Text style={styles.sectionHeading}>Today&apos;s Pick</Text>
 
-          {!featuredRecipe &&
-            (recipesLoading || recipesFetching) ? (
+          {!featuredRecipe && isRecipeLoading ? (
             <View style={styles.featuredPlaceholder}>
               <ActivityIndicator
                 size="large"
@@ -215,7 +256,10 @@ export default function HomeScreen({ navigation }: Props) {
                     {featuredRecipe.strMeal}
                   </Text>
 
-                  <Text style={styles.featuredDescription} numberOfLines={2}>
+                  <Text
+                    style={styles.featuredDescription}
+                    numberOfLines={2}
+                  >
                     A delicious idea from our {activeCategory} collection.
                   </Text>
                 </View>
@@ -283,14 +327,14 @@ export default function HomeScreen({ navigation }: Props) {
             Browse by category
           </Text>
 
-          {categoriesLoading ? (
+          {categoriesLoading && categories.length === 0 ? (
             <View style={styles.categoryLoading}>
               <ActivityIndicator color="#F79A19" />
               <Text style={styles.loadingText}>
                 Loading categories...
               </Text>
             </View>
-          ) : categoriesError ? (
+          ) : categoriesError && categories.length === 0 ? (
             <View style={styles.messageContainer}>
               <Text style={styles.errorText}>
                 Unable to load recipe categories.
@@ -361,14 +405,54 @@ export default function HomeScreen({ navigation }: Props) {
               Popular this week
             </Text>
 
-            {activeCategory && (
-              <Text style={styles.selectedCategoryLabel}>
-                {activeCategory}
-              </Text>
-            )}
+            <View style={styles.recipeHeaderRight}>
+              {activeCategory && (
+                <Text style={styles.selectedCategoryLabel}>
+                  {activeCategory}
+                </Text>
+              )}
+
+              {/* Show a small indicator during background refreshes. */}
+              {isRefreshing && (
+                <ActivityIndicator
+                  size="small"
+                  color="#F79A19"
+                  accessibilityLabel="Refreshing recipes"
+                />
+              )}
+            </View>
           </View>
 
-          {recipesError && recipes.length === 0 ? (
+          {/* Keep previously loaded recipes when a refresh fails. */}
+          {recipesError && recipes.length > 0 && (
+            <View style={styles.refreshWarning}>
+              <Text style={styles.refreshWarningText}>
+                Unable to refresh. Showing previously loaded recipes.
+              </Text>
+
+              <Pressable
+                onPress={refetchRecipes}
+                accessibilityRole="button"
+                accessibilityLabel="Retry refreshing recipes"
+              >
+                <Text style={styles.refreshRetryText}>
+                  Retry
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {isRecipeLoading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator
+                size="large"
+                color="#F79A19"
+              />
+              <Text style={styles.loadingText}>
+                Loading recipes...
+              </Text>
+            </View>
+          ) : recipesError && recipes.length === 0 ? (
             <View style={styles.messageContainer}>
               <Text style={styles.errorText}>
                 Unable to load recipes. Please try again.
@@ -380,17 +464,6 @@ export default function HomeScreen({ navigation }: Props) {
               >
                 <Text style={styles.retryText}>Try Again</Text>
               </Pressable>
-            </View>
-          ) : recipes.length === 0 &&
-            (recipesLoading || recipesFetching) ? (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator
-                size="large"
-                color="#F79A19"
-              />
-              <Text style={styles.loadingText}>
-                Loading recipes...
-              </Text>
             </View>
           ) : recipes.length === 0 ? (
             <View style={styles.emptyContainer}>
@@ -639,11 +712,16 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
 
-  // Recipe grid
+  // Recipe Grid
   recipeSectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+  },
+  recipeHeaderRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   selectedCategoryLabel: {
     color: "#746B63",
@@ -661,7 +739,28 @@ const styles = StyleSheet.create({
     minHeight: 190,
   },
 
-  // Loading, error and empty states
+  // Refresh Warning
+  refreshWarning: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    padding: 10,
+    backgroundColor: "#FFEEE0",
+    borderRadius: 10,
+  },
+  refreshWarningText: {
+    flex: 1,
+    fontSize: 12,
+    color: "#746B63",
+  },
+  refreshRetryText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#CF0F0F",
+  },
+
+  // Loading, Error and Empty States
   loadingContainer: {
     minHeight: 140,
     justifyContent: "center",

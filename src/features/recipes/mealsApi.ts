@@ -1,4 +1,3 @@
-
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
 import type {
@@ -11,9 +10,13 @@ import type {
 export const mealsApi = createApi({
   reducerPath: "mealsApi",
 
+  // Configure the TheMealDB API connection.
   baseQuery: fetchBaseQuery({
     baseUrl: "https://www.themealdb.com/api/json/v1/1/",
   }),
+
+  // Automatically refresh active queries when connectivity returns.
+  refetchOnReconnect: true,
 
   endpoints: (builder) => ({
     // Retrieve all recipe categories.

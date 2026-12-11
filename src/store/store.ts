@@ -1,5 +1,5 @@
-
 import { configureStore } from "@reduxjs/toolkit";
+import { setupListeners } from "@reduxjs/toolkit/query";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import {
@@ -24,6 +24,8 @@ import favouritesReducer, {
 import type { FavouriteRecipe } from "../features/favourites/favouriteTypes";
 
 import { mealsApi } from "../features/recipes/mealsApi";
+
+import { subscribeToNetworkStatus } from "../services/networkService";
 
 // Validate persisted recipe information before restoring it.
 function isFavouriteRecipe(
@@ -147,6 +149,63 @@ export const store = configureStore({
       },
     }).concat(mealsApi.middleware),
 });
+
+// Monitor network changes and notify RTK Query.
+setupListeners(
+  store.dispatch,
+  (dispatch, { onOnline, onOffline }) => {
+    // Remember the last known internet connectivity state.
+    let previousOnlineStatus: boolean | null = null;
+
+    // Subscribe to network connectivity changes.
+    const unsubscribe = subscribeToNetworkStatus((status) => {
+      let currentOnlineStatus: boolean | null = null;
+
+      // A disconnected device is definitely offline.
+      if (
+        status.isConnected === false ||
+        status.isInternetReachable === false
+      ) {
+        currentOnlineStatus = false;
+      }
+
+      // Both connection and internet reachability must be confirmed.
+      else if (
+        status.isConnected === true &&
+        status.isInternetReachable === true
+      ) {
+        currentOnlineStatus = true;
+      }
+
+      // Ignore incomplete or unknown connectivity information.
+      if (currentOnlineStatus === null) {
+        return;
+      }
+
+      // Record the initial known status without triggering a refresh.
+      if (previousOnlineStatus === null) {
+        previousOnlineStatus = currentOnlineStatus;
+        return;
+      }
+
+      // Ignore repeated events with the same connectivity status.
+      if (previousOnlineStatus === currentOnlineStatus) {
+        return;
+      }
+
+      // Update the previous connectivity status.
+      previousOnlineStatus = currentOnlineStatus;
+
+      // Notify RTK Query about the connectivity change.
+      dispatch(
+        currentOnlineStatus ? onOnline() : onOffline()
+      );
+    });
+
+    // Remove the network listener when it is no longer required.
+    return unsubscribe;
+  }
+);
 
 // Create the persistence controller.
 export const persistor = persistStore(store);

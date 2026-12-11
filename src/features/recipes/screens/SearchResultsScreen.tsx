@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -31,7 +30,6 @@ type Props = NativeStackScreenProps<
 export default function SearchResultsScreen({
   navigation,
 }: Props) {
-
   // Search input
   const [searchText, setSearchText] = useState("");
 
@@ -77,6 +75,7 @@ export default function SearchResultsScreen({
   // Search recipes by name.
   const {
     currentData: searchData,
+    isLoading: searchLoading,
     isFetching: searchFetching,
     isError: searchError,
     refetch: refetchSearch,
@@ -87,6 +86,7 @@ export default function SearchResultsScreen({
   // Retrieve category recipes only when there is no active search.
   const {
     currentData: categoryData,
+    isLoading: categoryLoading,
     isFetching: categoryFetching,
     isError: categoryError,
     refetch: refetchCategory,
@@ -115,15 +115,23 @@ export default function SearchResultsScreen({
     ? filteredSearchRecipes
     : categoryData?.meals ?? [];
 
-  // Loading state
+  // Determine whether the screen is performing its initial request.
   const isLoading =
     isSearchPending ||
     (normalizedSearch
-      ? searchFetching
-      : categoryFetching || (!activeCategory && categoriesLoading));
+      ? searchLoading
+      : categoryLoading || (!activeCategory && categoriesLoading));
 
-  // Error state
+  // Track background refresh activity separately from initial loading.
+  const isRefreshing = normalizedSearch
+    ? searchFetching
+    : categoryFetching;
+
+  // Identify API errors.
   const isError = normalizedSearch ? searchError : categoryError;
+
+  // Show an error screen only when no previously loaded results exist.
+  const shouldShowError = isError && recipes.length === 0;
 
   // Handle category selection.
   const handleCategorySelect = (category: string | null) => {
@@ -209,11 +217,11 @@ export default function SearchResultsScreen({
         </View>
 
         {/* Category Chips */}
-        {categoriesLoading ? (
+        {categoriesLoading && categories.length === 0 ? (
           <View style={styles.categoryLoading}>
             <ActivityIndicator size="small" color="#F79A19" />
           </View>
-        ) : categoriesError ? (
+        ) : categoriesError && categories.length === 0 ? (
           <View style={styles.categoryError}>
             <Text style={styles.errorText}>
               Unable to load categories.
@@ -280,7 +288,7 @@ export default function SearchResultsScreen({
           </ScrollView>
         )}
 
-        {/* Results Count */}
+        {/* Results Count and Refresh Indicator */}
         {!isLoading &&
           !isError &&
           (normalizedSearch || activeCategory) && (
@@ -294,10 +302,19 @@ export default function SearchResultsScreen({
                     ? ` in ${activeCategory}`
                     : ""}
               </Text>
+
+              {/* Show a small indicator without hiding existing recipes. */}
+              {isRefreshing && recipes.length > 0 && (
+                <ActivityIndicator
+                  size="small"
+                  color="#F79A19"
+                  accessibilityLabel="Refreshing recipes"
+                />
+              )}
             </View>
           )}
 
-        {/* Loading State */}
+        {/* Initial Loading State */}
         {isLoading ? (
           <View style={styles.stateContainer}>
             <ActivityIndicator
@@ -309,8 +326,8 @@ export default function SearchResultsScreen({
               Finding something delicious...
             </Text>
           </View>
-        ) : isError ? (
-          /* Error State */
+        ) : shouldShowError ? (
+          /* Error State When No Previous Results Exist */
           <View style={styles.stateCard}>
             <Text style={styles.stateIcon}>☁</Text>
 
@@ -367,24 +384,45 @@ export default function SearchResultsScreen({
           </View>
         ) : (
           /* Recipe Results Grid */
-          <View style={styles.recipeGrid}>
-            {recipes.map((recipe) => (
-              <View
-                key={recipe.idMeal}
-                style={styles.recipeCardWrapper}
-              >
-                <RecipeCard
-                  recipe={recipe}
-                  category={
-                    normalizedSearch
-                      ? "Search result"
-                      : activeCategory ?? undefined
-                  }
-                  onPress={() => handleOpenRecipe(recipe)}
-                />
+          <>
+            {/* Keep previous results visible if a refresh fails. */}
+            {isError && (
+              <View style={styles.refreshWarning}>
+                <Text style={styles.refreshWarningText}>
+                  Unable to refresh. Showing previously loaded recipes.
+                </Text>
+
+                <Pressable
+                  onPress={handleRetry}
+                  accessibilityRole="button"
+                  accessibilityLabel="Retry refreshing recipes"
+                >
+                  <Text style={styles.refreshRetryText}>
+                    Retry
+                  </Text>
+                </Pressable>
               </View>
-            ))}
-          </View>
+            )}
+
+            <View style={styles.recipeGrid}>
+              {recipes.map((recipe) => (
+                <View
+                  key={recipe.idMeal}
+                  style={styles.recipeCardWrapper}
+                >
+                  <RecipeCard
+                    recipe={recipe}
+                    category={
+                      normalizedSearch
+                        ? "Search result"
+                        : activeCategory ?? undefined
+                    }
+                    onPress={() => handleOpenRecipe(recipe)}
+                  />
+                </View>
+              ))}
+            </View>
+          </>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -509,10 +547,31 @@ const styles = StyleSheet.create({
   resultsHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
   },
   resultsText: {
+    flex: 1,
     fontSize: 13,
     color: "#746B63",
+  },
+  refreshWarning: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    padding: 10,
+    backgroundColor: "#FFEEE0",
+    borderRadius: 10,
+  },
+  refreshWarningText: {
+    flex: 1,
+    fontSize: 12,
+    color: "#746B63",
+  },
+  refreshRetryText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#CF0F0F",
   },
   recipeGrid: {
     flexDirection: "row",
