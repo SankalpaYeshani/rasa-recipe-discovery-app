@@ -1,56 +1,18 @@
 
 import { useState } from "react";
-
-type LoginField = "username" | "password";
-
-interface LoginFormValues {
-  username: string;
-  password: string;
-}
-
-interface LoginErrors {
-  username?: string;
-  password?: string;
-}
-
-function getFieldError(
-  field: LoginField,
-  values: LoginFormValues,
-): string | undefined {
-  switch (field) {
-    case "username":
-      if (!values.username.trim()) {
-        return "Please enter your username.";
-      }
-      break;
-
-    case "password":
-      if (!values.password.trim()) {
-        return "Please enter your password.";
-      }
-
-      if (values.password.length < 6) {
-        return "Password must contain at least 6 characters.";
-      }
-      break;
-  }
-
-  return undefined;
-}
+import {
+  getLoginFieldError,
+  validateLoginValues,
+  type LoginErrors,
+  type LoginField,
+  type LoginFormValues,
+} from "../authValidation";
 
 export function useLoginValidation() {
   const [errors, setErrors] = useState<LoginErrors>({});
 
   const validateLogin = (values: LoginFormValues): boolean => {
-    const newErrors: LoginErrors = {};
-
-    (["username", "password"] as LoginField[]).forEach((field) => {
-      const error = getFieldError(field, values);
-
-      if (error) {
-        newErrors[field] = error;
-      }
-    });
+    const newErrors = validateLoginValues(values);
 
     setErrors(newErrors);
 
@@ -59,13 +21,13 @@ export function useLoginValidation() {
 
   const validateFields = (
     fields: LoginField[],
-    values: LoginFormValues,
+    values: LoginFormValues
   ) => {
     setErrors((previousErrors) => {
-      const updatedErrors = { ...previousErrors };
+      const updatedErrors: LoginErrors = { ...previousErrors };
 
       fields.forEach((field) => {
-        const error = getFieldError(field, values);
+        const error = getLoginFieldError(field, values);
 
         if (error) {
           updatedErrors[field] = error;
