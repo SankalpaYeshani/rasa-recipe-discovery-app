@@ -16,40 +16,40 @@ The following screenshots demonstrate the main screens and features of the Rasa 
     <th>Login Screen</th>
   </tr>
   <tr>
-    <td><img src="screenshots/splash-screen.png" width="220" alt="Rasa Splash Screen" /></td>
-    <td><img src="screenshots/login.png" width="220" alt="Login Screen" /></td>
+    <td><img src="screenshots/splash-screen.jpg" width="220" alt="Rasa Splash Screen" /></td>
+    <td><img src="screenshots/login.jpg" width="220" alt="Login Screen" /></td>
   </tr>
   <tr>
     <th>Registration Screen</th>
     <th>Home / Discover Screen</th>
   </tr>
   <tr>
-    <td><img src="screenshots/registration.png" width="220" alt="Registration Screen" /></td>
-    <td><img src="screenshots/home.png" width="220" alt="Home Screen" /></td>
+    <td><img src="screenshots/registration.jpg" width="220" alt="Registration Screen" /></td>
+    <td><img src="screenshots/home.jpg" width="220" alt="Home Screen" /></td>
   </tr>
   <tr>
     <th>Recipe Details – Part 1</th>
     <th>Recipe Details – Part 2</th>
   </tr>
   <tr>
-    <td><img src="screenshots/recipe-details-1.png" width="220" alt="Recipe Details Screen Part 1" /></td>
-    <td><img src="screenshots/recipe-details-2.png" width="220" alt="Recipe Details Screen Part 2" /></td>
+    <td><img src="screenshots/recipe-details-1.jpg" width="220" alt="Recipe Details Screen Part 1" /></td>
+    <td><img src="screenshots/recipe-details-2.jpg" width="220" alt="Recipe Details Screen Part 2" /></td>
   </tr>
   <tr>
     <th>Saved / Favourites Screen</th>
     <th>Profile Screen</th>
   </tr>
   <tr>
-    <td><img src="screenshots/favourites.png" width="220" alt="Favourites Screen" /></td>
-    <td><img src="screenshots/profile.png" width="220" alt="Profile Screen" /></td>
+    <td><img src="screenshots/favourites.jpg" width="220" alt="Favourites Screen" /></td>
+    <td><img src="screenshots/profile.jpg" width="220" alt="Profile Screen" /></td>
   </tr>
   <tr>
     <th>Offline-First Functionality</th>
     <th>Dark Mode</th>
   </tr>
   <tr>
-    <td><img src="screenshots/offline-mode-twist.png" width="220" alt="Offline Mode with Cached Recipes" /></td>
-    <td><img src="screenshots/dark-mode.png" width="220" alt="Dark Mode Screen" /></td>
+    <td><img src="screenshots/offline-mode-twist.jpg" width="220" alt="Offline Mode with Cached Recipes" /></td>
+    <td><img src="screenshots/dark-mode.jpg" width="220" alt="Dark Mode Screen" /></td>
   </tr>
 </table>
 
